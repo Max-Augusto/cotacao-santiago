@@ -1,9 +1,11 @@
-# Painel de cotação
+# Painel de cotações
 
-**Confins ⇄ Santiago** · 16 a 26 de julho de 2027 · 6 viajantes
+Confins ⇄ Santiago · 16–26 jul 2027 · seis viajantes
 
-| Referência anterior | Total | Média por pessoa |
-| --- | ---: | ---: |
-| MaxMilhas no Pix, em dois pedidos · 14/12/2026 | R$ 14.463,58 | R$ 2.410,60 |
+**MaxMilhas, verificado em 15/12/2026:** R$ 14.530,02 no Pix, ou R$ 2.421,67 por pessoa, com taxas e mala despachada à parte.
 
-A referência inclui taxas e deixa a bagagem despachada à parte. Ainda não houve cotação automática válida. A rotina está agendada para as 6h, no horário de São Paulo.
+- [Dashboard visual](index.html). Use **Download raw file** e abra o HTML no navegador.
+- [Atualizações das 6h de Brasília](https://github.com/Max-Augusto/cotacao-santiago/actions/workflows/cotacao.yml). Cada execução concluída também disponibiliza o ZIP **dashboard-santiago**.
+- [Histórico](painel-historico.jsonl).
+
+O dashboard diferencia preços confirmados, estimativas e consultas indisponíveis. Google Voos requer o segredo **SERPAPI_KEY**.
