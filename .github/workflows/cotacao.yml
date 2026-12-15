@@ -1,7 +1,7 @@
 name: Cotação diária de Santiago
 on:
   schedule:
-    - cron: '0 10 * * *'
+    - cron: '0 6 * * *'
       timezone: 'America/Sao_Paulo'
   workflow_dispatch:
 
