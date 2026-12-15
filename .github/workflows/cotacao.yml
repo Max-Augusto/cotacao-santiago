@@ -24,10 +24,45 @@ jobs:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Atualizar painel privado
+        run: |
+          if [ -s historico.jsonl ]; then
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from cotar import brl, difference
+
+          days = [json.loads(line) for line in Path('historico.jsonl').read_text().splitlines()]
+          latest = days[-1]
+          lines = ['# Painel de cotação', '', '**Confins ⇄ Santiago** · 16 a 26/07/2027 · 6 viajantes', '',
+                   'Agenda diária às 6h de São Paulo. Fonte automática: Google Voos via SerpApi.', '',
+                   'Referência MaxMilhas de 14/12/2026: **R$ 14.463,58** no Pix, ou R$ 2.410,60 por pessoa, com taxas e sem mala despachada.', '',
+                   '## Última consulta', '', latest['data'], '']
+          for note in latest['observacoes']:
+              lines.append('- ' + note)
+          if not latest['cotacoes']:
+              lines.extend(['', 'Nenhum preço atualizado nesta consulta.'])
+          for q in sorted(latest['cotacoes'], key=lambda q: q['centavos']):
+              price = q['centavos']
+              prior = [item['centavos'] for day in days[:-1] for item in day['cotacoes'] if item['modalidade'] == q['modalidade']]
+              delta = difference(price, prior[-1]) if prior else 'primeira cotação'
+              low = min([price] + prior)
+              lines.extend(['', f"- **{q['modalidade'].capitalize()}** · {brl(price)} para o grupo · {brl(round(price/6))} por pessoa.",
+                            f'  Variação desde a última cotação: {delta}. Menor preço nessa série: {brl(low)}.',
+                            f"  Ida {q['ida']['saida'][-5:]} · volta {q['volta']['saida'][-5:]}."])
+          lines.extend(['', '## Histórico', '', '| Data | Modalidade | Grupo | Por pessoa |', '| --- | --- | ---: | ---: |'])
+          for day in reversed(days):
+              for q in day['cotacoes']:
+                  price = q['centavos']
+                  lines.append(f"| {day['data']} | {q['modalidade']} | {brl(price)} | {brl(round(price/6))} |")
+          lines.extend(['', 'Preços exibidos pela fonte. Confirme o total na compra e verifique a bagagem separadamente.'])
+          Path('PAINEL.md').write_text(chr(10).join(lines) + chr(10), encoding='utf-8')
+          PY
+          fi
       - name: Registrar histórico
         run: |
           if [ -f historico.jsonl ]; then
-            git add historico.jsonl
+            git add historico.jsonl PAINEL.md
           fi
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Registra cotação diária'
