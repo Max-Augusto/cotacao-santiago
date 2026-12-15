@@ -10,15 +10,13 @@ from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 HISTORY = Path("historico.jsonl")
-REFERENCE = 1_446_358  # MaxMilhas, Pix, duas compras, 14/12/2026, em centavos.
 SOURCE = "Google Voos / SerpApi"
 OUTBOUND = "2027-07-16"
 RETURN = "2027-07-26"
 
 
-def request_json(url, payload=None):
-    body = None if payload is None else json.dumps(payload).encode()
-    request = Request(url, data=body, headers={"Content-Type": "application/json"})
+def request_json(url):
+    request = Request(url)
     try:
         with urlopen(request, timeout=60) as response:
             return json.load(response)
@@ -115,70 +113,31 @@ def difference(current, previous):
     return ("subiu " if delta > 0 else "caiu ") + brl(abs(delta))
 
 
-def report(today, quotes, warnings, previous):
-    lines = [f"CNF ⇄ SCL | {today:%d/%m/%Y}", "16–26/07/2027 · 6 viajantes · " + SOURCE]
-    for quote in sorted(quotes, key=lambda item: item["centavos"]):
-        price = quote["centavos"]
-        mode = quote["modalidade"]
-        history = [q["centavos"] for day in previous for q in day["cotacoes"]
-                   if day["fonte"] == SOURCE and q["modalidade"] == mode]
-        lines.append(f"\n{mode.capitalize()} · {brl(price)} · média {brl(round(price / 6))}/pessoa")
-        for direction in ("ida", "volta"):
-            flight = quote[direction]
-            lines.append(f"{direction.capitalize()} {flight['saida'][-5:]}–{flight['chegada'][-5:]} "
-                         f"· {flight['voos']} · paradas: {flight['paradas']}")
-        if history:
-            lines.append(f"Desde a última cotação: {difference(price, history[-1])}.")
-            low = min(history)
-            if price < low:
-                lines.append(f"Novo menor valor desta série: {brl(low - price)} abaixo do recorde.")
-            else:
-                lines.append(f"Menor valor desta série: {brl(low)}.")
-        else:
-            lines.append("Primeira cotação válida desta modalidade.")
-    separate = next((q for q in quotes if q["modalidade"] == "trechos separados"), None)
-    if separate:
-        lines.append("\nReferência histórica MaxMilhas (Pix): " + brl(REFERENCE)
-                     + ". A cotação de hoje " + difference(separate["centavos"], REFERENCE)
-                     + " em relação a essa referência de outra fonte.")
-    lines.extend(warnings)
-    if not quotes:
-        lines.append("Nenhuma tarifa nova verificada.")
-    if warnings and previous:
-        lines.append("Último dia com cotação válida: " + previous[-1]["data"] + ".")
-    lines.append("\nPreço exibido pela fonte, sujeito à confirmação na compra. Bagagem não verificada.")
-    return "\n".join(lines)
-
-
 def main():
-    today = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
-    if today.isoformat() >= OUTBOUND:
+    today = datetime.now(ZoneInfo("America/Sao_Paulo")).date().isoformat()
+    if today >= OUTBOUND:
         print("Data de ida alcançada. Nenhuma cotação foi executada.")
         return 0
-    keys = ("SERPAPI_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID")
-    if not all(os.environ.get(key) for key in keys):
-        print("Configure os três segredos indicados no README.")
+    if not os.environ.get("SERPAPI_KEY"):
+        print("Configure o segredo SERPAPI_KEY no GitHub Actions.")
         return 1
-    old = [json.loads(line) for line in HISTORY.read_text().splitlines()] if HISTORY.exists() else []
-    if any(row["data"] == today.isoformat() for row in old):
-        print("Já existe uma cotação registrada hoje.")
+
+    history = [json.loads(line) for line in HISTORY.read_text().splitlines()] if HISTORY.exists() else []
+    if any(row["data"] == today and row["cotacoes"] and not row["observacoes"] for row in history):
+        print("Já existe uma cotação completa registrada hoje.")
         return 0
     quotes, warnings = fetch_quotes()
-    message = report(today, quotes, warnings, [row for row in old if row["cotacoes"]])
-    token = os.environ["TELEGRAM_BOT_TOKEN"]
-    try:
-        result = request_json("https://api.telegram.org/bot" + token + "/sendMessage", {
-            "chat_id": os.environ["TELEGRAM_CHAT_ID"],
-            "text": message,
-        })
-        if not result.get("ok"):
-            raise RuntimeError("Mensagem recusada.")
-    except RuntimeError:
-        print("Falha no envio ao Telegram. Verifique os segredos e se iniciou a conversa com o bot.")
-        return 1
-    with HISTORY.open("a", encoding="utf-8") as file:
-        file.write(json.dumps({"data": today.isoformat(), "fonte": SOURCE,
-                              "cotacoes": quotes, "observacoes": warnings}, ensure_ascii=False) + "\n")
+    previous = next((row for row in history if row["data"] == today), None)
+    if previous and previous["cotacoes"] and not quotes:
+        print("A repetição falhou. A cotação parcial de hoje foi preservada.")
+        return 0
+    history = [row for row in history if row["data"] != today]
+    history.append({"data": today, "fonte": SOURCE, "cotacoes": quotes, "observacoes": warnings})
+    temporary = HISTORY.with_suffix(".tmp")
+    temporary.write_text("\n".join(json.dumps(row, ensure_ascii=False) for row in history) + "\n",
+                         encoding="utf-8")
+    temporary.replace(HISTORY)
+    print(f"{len(quotes)} modalidade(s) cotada(s) para o painel.")
     return 0
 
 
