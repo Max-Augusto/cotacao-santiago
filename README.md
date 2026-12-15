@@ -1,6 +1,6 @@
 # Cotação diária Confins–Santiago
 
-Rotina hospedada pelo GitHub Actions às 10h de São Paulo. Consulta cinco adultos tarifários e uma criança em BRL. Compara dois trechos separados com uma combinação de ida e volta. Mostra o preço exibido para o grupo, média por pessoa, aeroportos definidos na consulta, horários e evolução. A ida e volta usa a primeira opção de ida ordenada pelo preço indicado e a volta associada com menor preço retornado. O preço vem do Google Voos via SerpApi e pode divergir do preço no fechamento da reserva. A referência histórica MaxMilhas de R$ 14.463,58 é exibida à parte. A rotina deixa de consultar quando chega a data de ida.
+Rotina hospedada pelo GitHub Actions às 6h de São Paulo. Consulta cinco adultos tarifários e uma criança em BRL. Compara dois trechos separados com uma combinação de ida e volta. Mostra o preço exibido para o grupo, média por pessoa, aeroportos definidos na consulta, horários e evolução. A ida e volta usa a primeira opção de ida ordenada pelo preço indicado e a volta associada com menor preço retornado. O preço vem do Google Voos via SerpApi e pode divergir do preço no fechamento da reserva. A referência histórica MaxMilhas de R$ 14.463,58 é exibida à parte. A rotina deixa de consultar quando chega a data de ida.
 
 ## Instalação
 
@@ -11,3 +11,6 @@ Rotina hospedada pelo GitHub Actions às 10h de São Paulo. Consulta cinco adult
 5. Em **Actions → Cotação diária de Santiago → Run workflow**, execute o primeiro teste na branch padrão. Confira a mensagem no Telegram e o registro em `historico.jsonl`.
 
 O relatório mostra falhas de cotação e segue com os resultados disponíveis. Se o Telegram falhar, o histórico não é marcado como entregue. A agenda pode atrasar por carga do GitHub. A análise usa regras de comparação e dispensa modelo de IA.
+
+
+Abra o [painel privado de preços](PAINEL.md) para ver o histórico e a comparação da última consulta.
