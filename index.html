@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Confins → Santiago · Cotações</title>
+<style>
+:root{color-scheme:light;--paper:#f8f7fb;--ink:#171530;--muted:#605e74;--dark:#21164a;--violet:#5c36cc;--line:#e4e0ee;--lav:#ede6ff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif} main{width:min(100% - 32px,760px);margin:25px auto 48px}header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:start;margin-bottom:18px}h1,h2,p{margin:0}h1{font-size:clamp(25px,6vw,36px);letter-spacing:-.045em;line-height:1.12}h2{font-size:17px;line-height:1.25;letter-spacing:-.02em}.muted,small{color:var(--muted)}small{display:block}.badge{background:var(--lav);color:#4b2ba9;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:700}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border:1px solid var(--line);background:white;padding:4px;border-radius:14px;margin-bottom:18px}button{font:inherit}nav button{border:0;border-radius:10px;background:white;color:var(--muted);padding:11px 4px;font-weight:650;cursor:pointer}nav button[aria-selected=true]{background:var(--dark);color:white}section[hidden]{display:none}.hero{background:var(--dark);color:white;border-radius:18px;padding:18px;margin-bottom:14px}.hero .muted{color:#d9cff9}.big{display:block;font-size:clamp(31px,9vw,49px);font-weight:800;letter-spacing:-.06em;line-height:1.15;margin:4px 0 7px}.list{display:grid;gap:9px}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:14px}.row{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center}.initial{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:17px;font-weight:800}.value{text-align:right}.money{font-size:20px;letter-spacing:-.035em;font-weight:800;white-space:nowrap}.between{justify-content:space-between;display:flex;gap:8px;align-items:start}.section-label{margin:0 0 8px}.note{margin:12px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.grid .money{white-space:normal}.chart-card{margin-bottom:12px}.chart{display:block;width:100%;height:auto;overflow:visible}.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0;font-size:12px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}.track{position:relative;height:18px;margin:4px 6px 8px;isolation:isolate}.track::before{position:absolute;inset:8px 0 auto;height:2px;background:var(--line);content:""}.point{position:absolute;top:4px;transform:translateX(-50%);width:10px;height:10px;border:2px solid var(--violet);border-radius:50%;background:#fff}.point.current{background:var(--violet);width:8px;height:8px;top:5px}.unit{display:flex;gap:8px;align-items:center;margin:10px 0}.unit input{width:86px;padding:6px;border:1px solid var(--line);border-radius:7px;font:inherit}.bar{display:flex;height:12px;background:#f3f0f8;border-radius:4px;overflow:hidden;margin:4px 0 12px}.miles-segment{background:var(--violet)}.cash-segment{background:#aacfae}details{margin-top:12px}a{color:#4827aa}footer{margin-top:18px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body><main>
+<header><div><h1>Confins → Santiago</h1><p class="muted">16–26 jul 2027 · ida e volta · 6 viajantes</p></div><span class="badge" id="status">Atualização diária às 6h</span></header>
+<nav aria-label="Visões do dashboard" role="tablist">
+<button id="tab-precos" role="tab" aria-controls="precos" aria-selected="true">Preços</button>
+<button id="tab-milhas" role="tab" aria-controls="milhas" aria-selected="false">Milhas</button>
+<button id="tab-historico" role="tab" aria-controls="historico" aria-selected="false">Histórico</button>
+</nav>
+<section role="tabpanel" id="precos" aria-labelledby="tab-precos"></section>
+<section role="tabpanel" id="milhas" aria-labelledby="tab-milhas" hidden></section>
+<section role="tabpanel" id="historico" aria-labelledby="tab-historico" hidden></section>
+<footer>Tarifas sujeitas a disponibilidade. Bagagem despachada à parte, salvo indicação da fonte.</footer>
+</main>
+<script type="application/json" id="data">{"runs": []}</script>
+<script>
+'use strict';
+const {runs}=JSON.parse(document.getElementById('data').textContent);
+const sources={
+ 'Google Voos':{color:'#5c36cc',tint:'#ede6ff',letter:'G'},
+ 'MaxMilhas':{color:'#087c62',tint:'#ddf6ed',letter:'M'},
+ 'Smiles':{color:'#a64416',tint:'#ffebdd',letter:'S'},
+ 'LATAM':{color:'#af3464',tint:'#fbe6ef',letter:'L'}
+};
+const money=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n/100);
+const number=n=>Math.round(n).toLocaleString('pt-BR');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const date=s=>s?s.slice(0,10).split('-').reverse().join('/'):'';
+const observed=(r,q)=>({...q,date:r.date,time:r.time});
+const offers=runs.flatMap(r=>r.offers.map(q=>observed(r,q)));
+const current=runs.at(-1);
+const cash=offers.filter(q=>q.mode==='cash' && q.confirmed);
+const latest=(src,mode)=>offers.filter(q=>q.source===src&&q.mode===mode).at(-1);
+const latestCash=Object.keys(sources).map(s=>cash.filter(q=>q.source===s).at(-1)).filter(Boolean);
+function daily(q){return q?.date===current?.date && current?.offers.some(x=>x.source===q.source&&x.mode===q.mode&&x.confirmed===q.confirmed)}
+function sourceStatus(s){return current?.status?.[s]||'Sem cotação automática registrada.'}
+const safeLink=u=>typeof u==='string'&&u.startsWith('https://')?u:'';
+function offerLink(q){const u=safeLink(q?.url);return u?' · <a href="'+esc(u)+'" target="_blank" rel="noreferrer">Ver fonte</a>':''}
+function cashHtml(){
+ const today=latestCash.filter(daily).sort((a,b)=>a.cash-b.cash);
+ const best=today[0];
+ return '<div class="hero"><span class="muted">Menor preço por pessoa</span><strong class="big">'+(best?money(best.cash/6):'Sem cotação atual')+'</strong><span class="muted">'+(best?esc(best.source)+' · '+money(best.cash)+' para os seis':'Os resultados aparecem depois da primeira consulta válida.')+'</span></div>'
+ +'<p class="muted section-label">Em dinheiro · média por pessoa</p><div class="list">'+Object.keys(sources).sort((a,b)=>(latestCash.find(q=>q.source===a)?.cash??Infinity)-(latestCash.find(q=>q.source===b)?.cash??Infinity)).map(s=>{
+ const q=latestCash.find(q=>q.source===s), estimate=latest(s,'cash'), shown=q||estimate, style=sources[s];
+ return '<article class="card row"><span class="initial" style="background:'+style.tint+';color:'+style.color+'">'+style.letter+'</span><div><strong>'+s+'</strong><small>'+esc(q?(daily(q)?date(q.date):'Último válido · '+date(q.date)):(estimate?'Estimativa · '+date(estimate.date):sourceStatus(s)))+offerLink(shown)+'</small>'+(shown?.detail?'<small>'+esc(shown.detail)+'</small>':'')+'</div><div class="value"><div class="money">'+(shown?money(shown.cash/6):'—')+'</div><small>'+(q?'por pessoa':estimate?'estimado por pessoa':'sem preço')+'</small></div></article>';
+ }).join('')+'</div>';
+}
+function mileHtml(){
+ const list=['Smiles','LATAM'].flatMap(source=>['mixed','miles'].map(mode=>[source,mode,latest(source,mode)]));
+ return '<p class="muted section-label">Ida e volta por pessoa</p><div class="grid">'+list.map(([s,m,q])=>'<article class="card"><strong style="color:'+sources[s].color+'">'+s+'</strong><small>'+(m==='mixed'?'Milhas + dinheiro':'Só milhas')+'</small><div class="money">'+(q?number(q.miles/6)+' milhas':'—')+'</div><small>'+(q?'+ '+money(q.cash/6)+' em reais · '+date(q.date):esc(sourceStatus(s)))+offerLink(q)+'</small></article>').join('')+'</div>'
+ +'<article class="card note"><h2>Custo equivalente por pessoa</h2><label class="unit">Valor atribuído ao milheiro <input id="milheiro" type="number" min="0" step="1" value="20" inputmode="decimal"> reais</label><div class="legend"><span><span class="dot" style="background:#5c36cc"></span>Valor das milhas</span><span><span class="dot" style="background:#aacfae"></span>Pagamento em reais</span></div><div id="bars"></div><small>R$ 20 é uma premissa editável, independente da cotação.</small></article>';
+}
+function renderBars(){
+ const rate=Math.max(0,Number(document.getElementById('milheiro').value)||0);
+ const valid=offers.filter(q=>q.confirmed && daily(q));
+ const cashQuote=valid.filter(q=>q.mode==='cash').sort((a,b)=>a.cash-b.cash)[0];
+ const list=['Smiles','LATAM'].map(s=>latest(s,'mixed')).filter(q=>q?.confirmed&&daily(q));
+ if(cashQuote)list.push(cashQuote);
+ const calc=list.map(q=>({title:q.source+' · '+(q.mode==='cash'?'dinheiro':'milhas + dinheiro'),miles:(q.miles||0)*rate/60,cash:q.cash/6})).sort((a,b)=>(a.miles+a.cash)-(b.miles+b.cash));
+ const max=Math.max(1,...calc.map(x=>x.miles+x.cash));
+ document.getElementById('bars').innerHTML=calc.length?calc.map(x=>'<div class="between"><span>'+esc(x.title)+'</span><strong>'+money(x.miles+x.cash)+'</strong></div><div class="bar"><span class="miles-segment" style="width:'+100*x.miles/max+'%"></span><span class="cash-segment" style="width:'+100*x.cash/max+'%"></span></div>').join(''):'<p class="muted">Aguardando uma tarifa atual confirmada.</p>';
+}
+function chart(){
+ if(!cash.length)return '<p class="muted note">A série começa assim que houver uma cotação em dinheiro confirmada.</p>';
+ const dates=[...new Set(cash.map(x=>x.date))].sort(), values=cash.map(x=>x.cash/6);
+ const min=Math.floor(Math.min(...values)/10000)*10000,max=Math.max(min+20000,Math.ceil(Math.max(...values)/10000)*10000);
+ const time=d=>Date.parse(d+'T00:00:00Z');
+ const x=d=>74+(time(d)-time(dates[0]))/Math.max(1,time(dates.at(-1))-time(dates[0]))*490;
+ const y=n=>199-(n-min)/(max-min)*160;
+ let svg='<svg class="chart" viewBox="0 0 600 238" role="img" aria-label="Preço diário por pessoa, separado por fonte">';
+ for(let i=0;i<5;i++){const n=min+i*(max-min)/4;svg+='<path d="M74 '+y(n)+' H564" stroke="#e4e0ee"/><text x="68" y="'+(y(n)+4)+'" text-anchor="end" fill="#605e74" font-size="12">'+money(n).replace(/,00$/,'')+'</text>'}
+ for(const s of Object.keys(sources)){
+ const points=cash.filter(q=>q.source===s), color=sources[s].color;
+ if(points.length)svg+='<polyline points="'+points.map(q=>x(q.date)+','+y(q.cash/6)).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="2"/>'+points.map(q=>'<circle cx="'+x(q.date)+'" cy="'+y(q.cash/6)+'" r="3" fill="'+color+'"><title>'+esc(s+' '+date(q.date)+' '+money(q.cash/6))+'</title></circle>').join('');
+ }
+ return svg+'<text x="74" y="223" font-size="12" fill="#605e74">'+date(dates[0])+'</text>'+(dates.length>1?'<text x="564" y="223" text-anchor="end" font-size="12" fill="#605e74">'+date(dates.at(-1))+'</text>':'')+'</svg>';
+}
+function minima(){
+ if(!cash.length)return '<p class="muted note">Sem preços confirmados para comparar.</p>';
+ const values=cash.map(q=>q.cash), floor=Math.min(...values), span=Math.max(1,Math.max(...values)-floor);
+ return '<p class="muted">○ Mínimo &nbsp; ● Último · todos por pessoa</p>'+Object.keys(sources).map(s=>{
+ const series=cash.filter(x=>x.source===s);if(!series.length)return '<p class="note"><strong>'+s+'</strong> · sem histórico</p>';
+ const low=Math.min(...series.map(q=>q.cash)),last=series.at(-1).cash,left=v=>100*(v-floor)/span;
+ return '<div class="note"><div class="between"><strong>'+s+'</strong><small>'+money(low/6)+(low===last?' · no mínimo':' → '+money(last/6)+' · +'+money((last-low)/6))+'</small></div><div class="track"><span class="point" style="left:'+left(low)+'%"></span><span class="point current" style="left:'+left(last)+'%"></span></div></div>';
+ }).join('');
+}
+document.getElementById('status').textContent=current?'Consulta · '+date(current.date):'Aguardando primeira consulta';
+document.getElementById('precos').innerHTML=cashHtml();
+document.getElementById('milhas').innerHTML=mileHtml();
+document.getElementById('milheiro').addEventListener('input',renderBars);renderBars();
+document.getElementById('historico').innerHTML='<article class="card chart-card"><h2>Histórico completo</h2><p class="muted">Preço em dinheiro por pessoa</p>'+chart()+'<div class="legend">'+Object.keys(sources).map(s=>'<span><span class="dot" style="background:'+sources[s].color+'"></span>'+s+'</span>').join('')+'</div></article><article class="card"><h2>Último preço × mínimo histórico</h2>'+minima()+'</article>';
+const tabs=[...document.querySelectorAll('[role=tab]')];
+function openTab(button){for(const t of tabs){const active=t===button;t.setAttribute('aria-selected',active);t.tabIndex=active?0:-1;document.getElementById(t.getAttribute('aria-controls')).hidden=!active}}
+openTab(tabs[0]);
+tabs.forEach((btn,i)=>{btn.addEventListener('click',()=>openTab(btn));btn.addEventListener('keydown',e=>{const offset=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;if(offset){e.preventDefault();const to=tabs[(i+offset+tabs.length)%tabs.length];openTab(to);to.focus()}})});
+</script>
+</body>
+</html>
