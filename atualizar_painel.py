@@ -84,6 +84,34 @@ def quote(source, mode, cash, url, detail, *, miles=0, confirmed=True):
                 detail=detail, confirmed=confirmed)
 
 
+
+async def new_page(browser):
+    context = await browser.new_context(
+        locale="pt-BR", timezone_id="America/Sao_Paulo",
+        viewport={"width": 1365, "height": 900})
+    return await context.new_page()
+
+
+async def page_blocked(page):
+    """Detectar verificação humana sem registrar conteúdo da página."""
+    try:
+        text = await page.locator("body").inner_text(timeout=3000)
+    except Exception:
+        return False
+    return bool(HUMAN_CHECK.search(text[:20000]))
+
+
+async def dismiss_cookies(page):
+    for name in ("Aceitar", "Aceitar tudo", "Entendi", "Concordo"):
+        try:
+            button = page.get_by_role("button", name=name, exact=False).first
+            if await button.is_visible(timeout=500):
+                await button.click(timeout=2000)
+                return
+        except Exception:
+            continue
+
+
 async def google():
     if not os.environ.get("SERPAPI_KEY"):
         log_stage("Google Voos", "dinheiro", "verificar-chave", "sem-chave")
@@ -103,11 +131,16 @@ async def google():
 
 
 async def max_price(browser, url, variant):
-    page = await browser.new_page(locale="pt-BR")
+    page = await new_page(browser)
     stage = "abrir-pagina"
     try:
         log_stage("MaxMilhas", variant, stage)
         await page.goto(url, wait_until="domcontentloaded")
+        await dismiss_cookies(page)
+        if await page_blocked(page):
+            stage = "verificacao-humana"
+            log_stage("MaxMilhas", variant, stage, "sem-oferta")
+            raise RuntimeError("verificacao-humana")
         stage = "aguardar-seis-passageiros"
         log_stage("MaxMilhas", variant, stage)
         await page.get_by_role("button", name=re.compile("6 passageiros")).first.wait_for(timeout=30000)
@@ -166,11 +199,16 @@ async def maxmilhas(browser):
 
 
 async def latam(browser):
-    page = await browser.new_page(locale="pt-BR")
+    page = await new_page(browser)
     stage = "abrir-pagina"
     try:
         log_stage("LATAM", "dinheiro-basic", stage)
         await page.goto(LATAM, wait_until="domcontentloaded")
+        await dismiss_cookies(page)
+        if await page_blocked(page):
+            stage = "verificacao-humana"
+            log_stage("LATAM", "dinheiro-basic", stage, "sem-oferta")
+            return [], "A LATAM exibiu verificação humana; preço não coletado."
         result = page.get_by_role("button", name=re.compile(r"Hora de saída.*Preço de um adulto"))
         stage = "aguardar-resultados-ida"
         log_stage("LATAM", "dinheiro-basic", stage)
@@ -233,12 +271,17 @@ async def smiles_leg(browser, origin, destination, timestamp, leg):
            f"&departureDate={timestamp}&originAirport={origin}&destinationAirport={destination}"
            "&searchType=congenere&isFlexibleDateChecked=false&novo-resultado-voos=true")
     url += "&isElegible=false&returnDate="
-    page = await browser.new_page(locale="pt-BR")
+    page = await new_page(browser)
     indicative = {}
     stage = "abrir-pagina"
     try:
         log_stage("Smiles", leg, stage)
         await page.goto(url, wait_until="domcontentloaded")
+        await dismiss_cookies(page)
+        if await page_blocked(page):
+            stage = "verificacao-humana"
+            log_stage("Smiles", leg, stage, "sem-oferta")
+            return indicative, None, url, stage
         stage = "selecionar-tarifa"
         log_stage("Smiles", leg, stage)
         await page.get_by_role("button", name="Selecionar tarifa", exact=True).first.click(timeout=65000)
@@ -387,7 +430,7 @@ def extract_aggregator_offer(source, text, url):
 
 async def aggregator(browser, source, url):
     """Coletor público de agregador/agência, com etapa registrada."""
-    page = await browser.new_page(locale="pt-BR", timezone_id="America/Sao_Paulo")
+    page = await new_page(browser)
     stage = "abrir-pagina"
     try:
         log_stage(source, "dinheiro-ida-e-volta", stage)
