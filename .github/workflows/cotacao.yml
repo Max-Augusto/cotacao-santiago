@@ -1,15 +1,16 @@
 name: Cotação diária de Santiago
-run-name: ${{ inputs.painel_request && format('Cotação pelo painel · {0}', inputs.painel_request) || 'Cotação diária de Santiago' }}
 on:
   schedule:
-    - cron: '0 6,18 * * *'
+    - cron: '0 0 * * *'
+      timezone: America/Sao_Paulo
+    - cron: '0 6 * * *'
+      timezone: America/Sao_Paulo
+    - cron: '0 12 * * *'
+      timezone: America/Sao_Paulo
+    - cron: '0 18 * * *'
       timezone: America/Sao_Paulo
   workflow_dispatch:
     inputs:
-      painel_request:
-        description: 'Identificador da solicitação feita pelo painel'
-        required: false
-        type: string
       render_only:
         description: 'Republicar o painel usando o histórico existente'
         required: false
@@ -83,6 +84,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
         env:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          COTACAO_AGENDADA: ${{ github.event.schedule }}
           FONTE: ${{ inputs.fonte || 'todas' }}
       - name: Renderizar o histórico existente
         if: ${{ inputs.render_only && !inputs.muse_json }}
