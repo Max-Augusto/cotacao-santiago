@@ -4,7 +4,7 @@
 
 Painel familiar para acompanhar passagens econômicas de **Confins (CNF) a Santiago (SCL)**. Ida em **16/07/2027**, volta em **26/07/2027**, seis passageiros: cinco na faixa tarifária adulta (incluindo um adolescente de 14 anos) e uma criança de 4 anos. A comparação usa BRL, o total para o grupo quando a fonte confirma esse total e a média por pessoa (total ÷ 6).
 
-As coletas são agendadas para **06h e 18h, America/Sao_Paulo**, até a data da ida. O GitHub Actions pode começar depois do horário agendado. Cada turno é um registro próprio no histórico: a coleta das 18h não apaga a das 06h, e uma repetição no mesmo turno atualiza só aquele turno.
+As coletas são agendadas para **00h, 06h, 12h e 18h, America/Sao_Paulo**, até a data da ida. O GitHub Actions pode começar depois do horário agendado. Cada turno é um registro próprio no histórico: a coleta das 18h não apaga a das 06h, e uma repetição no mesmo turno atualiza só aquele turno.
 
 ## Estado verificado em 16/12/2026
 
@@ -53,10 +53,10 @@ Se um dia o preço logado for necessário, as alternativas são, nesta ordem: (1
 
 | Arquivo | Função |
 | --- | --- |
-| `.github/workflows/cotacao.yml` | Agenda 06h/18h, execução manual por fonte, coleta, commit do histórico/HTML e publicação no GitHub Pages. |
+| `.github/workflows/cotacao.yml` | Agenda 00h/06h/12h/18h, execução manual por fonte, coleta, commit do histórico/HTML e publicação no GitHub Pages. |
 | `atualizar_painel.py` | Coletores por fonte, diagnóstico por etapa, histórico por turno e renderização do painel. |
 | `cotar.py` | Google Voos via SerpApi. |
-| `painel-historico.jsonl` | Um registro por turno (`slot` `06` ou `18`), com data, hora, status por fonte e ofertas. Registros antigos sem `slot` contam como turno `06` e são preservados. |
+| `painel-historico.jsonl` | Um registro por turno (`slot` `00`, `06`, `12` ou `18`), com data, hora, status por fonte e ofertas. Registros antigos sem `slot` contam como turno `06` e são preservados. |
 | `dashboard.html` | Template editável: preços, milhas, média por pessoa e gráficos por instante da coleta. |
 | `index.html` | Página publicada, gerada do template + histórico. Não edite à mão. |
 | `AGENTS.md` | Regras para um humano ou outra IA continuar o projeto sem quebrar as decisões acima. |
@@ -100,10 +100,6 @@ Para disparo externo, a credencial deve ser fine-grained limitada a `Max-Augusto
 
 Em 16/12/2026, a [execução 49813960181](https://github.com/Max-Augusto/cotacao-santiago/actions/runs/49813960181) publicou a rodada das 10h58 do Muse com seis cotações em dinheiro, duas modalidades Smiles e uma estimativa LATAM em milhas. O menor total em dinheiro foi R$ 14.520,00 para seis no Google Voos. Os turnos do Muse continuam às 06h e 18h. A permissão permanente de rede existente para github.com e todos os subdomínios foi removida, pois não estava restrita ao repositório. O token continua limitado a este repositório. A interface não ofereceu regra de rede permanente limitada ao endpoint do workflow. Por isso, os envios do Muse podem exigir aprovação; o agendamento do GitHub Actions permanece disponível independentemente dela.
 
-### Cotar agora pelo painel
+### Atualização do painel
 
-O botão **Cotar agora** envia um disparo autenticado diretamente à API do GitHub para a coleta completa. O formulário aceita um token fine-grained restrito a `Max-Augusto/cotacao-santiago` com Actions: Read and write. O navegador envia o token somente para `api.github.com`, limpa o campo e não o guarda. O acesso ao painel e ao histórico continua público. Uma resposta de sucesso indica que a coleta foi iniciada; os preços atualizados aparecem após a publicação.
-
-Para publicar só ajustes de interface, habilite **Republicar o painel usando o histórico existente** no workflow manual. Essa opção gera o HTML novamente sem consultar preços. A [execução 49865249174](https://github.com/Max-Augusto/cotacao-santiago/actions/runs/49865249174) usou essa opção.
-
-A autorização de **Cotar agora** vale na aba aberta. Após o primeiro envio, novos cliques reutilizam o token em memória. **Sair da sessão**, recarregar ou fechar a aba encerra esse acesso. Cada pedido recebe um identificador para acompanhar a execução do GitHub e buscar a versão publicada do histórico sem recarregar a página. A [execução 49866764013](https://github.com/Max-Augusto/cotacao-santiago/actions/runs/49866764013) publicou essa interface usando o histórico existente.
+O painel público exibe as cotações publicadas. O GitHub Actions faz quatro coletas por dia no fuso de Brasília. Para publicar apenas mudanças de interface, há uma opção de renderizar o histórico existente no workflow. As importações do Muse continuam compatíveis com os turnos que ele já envia.
