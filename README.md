@@ -77,3 +77,9 @@ Abra o repositório e envie este pedido:
 > Continue o projeto Max-Augusto/cotacao-santiago. Leia o README, o AGENTS.md, o workflow e a última linha do histórico. Reproduza o problema de uma fonte por vez no GitHub Actions, registrando a etapa que falha nos logs sem expor credenciais nem sessões. Preserve as coletas das 6h e 18h, o histórico por turno, os gráficos e a média por pessoa. Para cada fonte, informe quais modalidades foram verificadas, se o valor é para seis ou é uma estimativa, e se inclui taxas. Valide a execução e a publicação antes de declarar a coleta concluída. Atualize o README com o link da execução e as pendências.
 
 Trabalhe em branch e revise o diff antes de publicar na `main`. O projeto usa Python, Playwright e SerpApi e funciona independentemente do assistente que o mantém.
+
+## Início do histórico e avaliação do Muse
+
+Por decisão do responsável pelo painel, o histórico ativo começa em **16/12/2026**, no fuso de São Paulo. Os registros de 12, 14 e 15/12 foram retirados do arquivo JSONL ativo e do painel. A publicação do corte usou a [execução 49800994119](https://github.com/Max-Augusto/cotacao-santiago/actions/runs/49800994119).
+
+O [Muse da Meta](https://muse.ai/) dispõe de navegador em uma máquina na nuvem e a conta inspecionada exibia uma tarefa diária programada. É candidato a complementar a coleta, mas as fontes de passagem ainda precisam de teste no Muse. Comece com uma cotação comparável para seis no KAYAK, Skyscanner e MaxMilhas. Registre data e hora, link da oferta, valor total visível em BRL e indicação das taxas. Trate preço unitário sem total como estimativa. Registre exigência de login ou verificação humana como indisponibilidade na execução. O GitHub Actions segue como ponto de publicação até validar a repetibilidade e a integração.
