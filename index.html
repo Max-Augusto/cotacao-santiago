@@ -55,10 +55,11 @@ function offerLink(q){const u=safeLink(q?.url);if(!u)return '';const offer=/ofer
 function cashHtml(){
  const today=latestCash.filter(daily).sort((a,b)=>a.cash-b.cash);
  const best=today[0];
- return '<div class="hero"><span class="muted">Menor preço por pessoa</span><strong class="big">'+(best?money(best.cash/6):'Sem cotação atual')+'</strong><span class="muted">'+(best?esc(best.source)+' · '+money(best.cash)+' para os seis':'Os resultados aparecem depois da primeira consulta válida.')+'</span></div>'
+ return '<div class="hero"><span class="muted">Menor preço por pessoa</span><strong class="big">'+(best?money(best.cash/6):'Sem cotação atual')+'</strong><span class="muted">'+(best?esc(best.source)+' · '+money(best.cash)+' para os seis':'Os resultados aparecem depois da primeira consulta válida.')+'</span>'+(best?offerLink(best):'')+'</div>'
  +'<p class="muted section-label">Em dinheiro · média por pessoa</p><div class="list">'+Object.keys(sources).sort((a,b)=>(latestCash.find(q=>q.source===a)?.cash??Infinity)-(latestCash.find(q=>q.source===b)?.cash??Infinity)).map(s=>{
  const q=latestCash.find(q=>q.source===s), estimate=latest(s,'cash'), shown=q||estimate, style=sources[s];
  const milesQuote=['Smiles','LATAM'].includes(s)?(latest(s,'miles')||latest(s,'mixed')):null;
+ const linkQuote=[shown?latest(s,shown.mode):null,latest(s,'miles'),latest(s,'mixed')].filter(Boolean).sort((a,b)=>String(a.time||a.date).localeCompare(String(b.time||b.date))).at(-1);
  const milesLabel=milesQuote?(milesQuote.mode==='mixed'?'Milhas + dinheiro: ':'Só milhas: ')+number(milesQuote.miles/6)+' milhas'+(milesQuote.cash?' + '+money(milesQuote.cash/6):'')+' por pessoa'+(milesQuote.confirmed?'':' · estimativa'):'';
  const milesTotal=milesQuote?'Total milhas p/ os seis: '+number(milesQuote.miles)+' milhas'+(milesQuote.cash?' + '+money(milesQuote.cash):'')+(milesQuote.confirmed?'':' (estimativa)'):'';
  const meta=q?(daily(q)?dateTime(q):'Último válido · '+dateTime(q)):(estimate?'Estimativa · '+dateTime(estimate):(milesQuote?(milesQuote.confirmed?'':'Estimativa · ')+dateTime(milesQuote):sourceStatus(s)));
@@ -66,7 +67,7 @@ function cashHtml(){
  const value=shown?money(shown.cash/6):(milesQuote?number(milesQuote.miles/6)+' milhas':'—');
  const valueLabel=q?'por pessoa':estimate?'estimado por pessoa':milesQuote?((milesQuote.cash?'+ '+money(milesQuote.cash/6)+' · ':'')+(milesQuote.confirmed?'por pessoa':'estimado por pessoa')):'sem preço';
  const total=shown?money(shown.cash)+' para os seis':(milesQuote?number(milesQuote.miles)+' milhas'+(milesQuote.cash?' + '+money(milesQuote.cash):'')+' para os seis'+(milesQuote.confirmed?'':' (estimativa)'):'');
- return '<article class="card row"><span class="initial" style="background:'+style.tint+';color:'+style.color+'">'+style.letter+'</span><div><strong>'+s+'</strong><small>'+esc(meta)+'</small>'+(detail?'<small>'+esc(detail)+'</small>':'')+(shown&&milesLabel?'<small>'+esc(milesLabel)+'</small><small>'+esc(milesTotal)+'</small>':'')+offerLink(shown||milesQuote)+'</div><div class="value"><div class="money">'+value+'</div><small>'+valueLabel+'</small>'+(total?'<span class="total">'+esc(total)+'</span>':'')+'</div></article>';
+ return '<article class="card row"><span class="initial" style="background:'+style.tint+';color:'+style.color+'">'+style.letter+'</span><div><strong>'+s+'</strong><small>'+esc(meta)+'</small>'+(detail?'<small>'+esc(detail)+'</small>':'')+(shown&&milesLabel?'<small>'+esc(milesLabel)+'</small><small>'+esc(milesTotal)+'</small>':'')+offerLink(linkQuote)+'</div><div class="value"><div class="money">'+value+'</div><small>'+valueLabel+'</small>'+(total?'<span class="total">'+esc(total)+'</span>':'')+'</div></article>';
  }).join('')+'</div>';
 }
 function mileHtml(){
