@@ -102,4 +102,4 @@ Em 16/12/2026, a [execução 49813960181](https://github.com/Max-Augusto/cotacao
 
 ### Atualização do painel
 
-O painel público exibe as cotações publicadas. O GitHub Actions faz quatro coletas por dia no fuso de Brasília. Para publicar apenas mudanças de interface, há uma opção de renderizar o histórico existente no workflow. As importações do Muse continuam compatíveis com os turnos que ele já envia.
+O painel público exibe as cotações publicadas. O botão **Cotar agora** abre o workflow no GitHub para iniciar uma coleta com **Run workflow** usando uma conta autorizada. O GitHub Actions faz quatro coletas por dia no fuso de Brasília. Para publicar apenas mudanças de interface, há uma opção de renderizar o histórico existente no workflow. As importações do Muse continuam compatíveis com os turnos que ele já envia.
