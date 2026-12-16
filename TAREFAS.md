@@ -4,7 +4,8 @@ Registro pedido por Max em 16/12/2026. Atualizar este arquivo a cada etapa: marc
 
 ## Em andamento
 
-- [ ] **LATAM milhas + dinheiro**: a etapa "Combine suas milhas + dinheiro" não ofereceu proporção alternativa (só o subtotal fixo de milhas + taxas). Investigar se há combinação real em outra etapa/fluxo e capturar quando existir; não duplicar a oferta de milhas como mista.
+- [ ] **LATAM milhas + dinheiro** (investigação 16/12/2026): na etapa "Combine suas milhas + dinheiro para pagar" não há slider, proporções nem opção de pagar parte em dinheiro — só o subtotal fixo por pessoa (98.656 milhas + R$ 303,80 de taxas) e os botões "Alterar voo"/"Continuar para seleção de assentos". Ou seja, antes de assentos não existe combinação distinta; se existir, só depois, no fluxo de dados/pagamento (não avançamos até lá). Reverificação com preço fresco falhou em 16/12/2026 à tarde: busca de resgate instável ("A busca está demorando mais que o normal"; aviso de instabilidade do LATAM Pass). Regra mantida: só registrar oferta mista se a LATAM oferecer proporção distinta; nunca duplicar a oferta só milhas. Confirmar de novo quando o resgate estabilizar.
+- [ ] **Propagação do painel no GitHub Pages**: código novo (botão/total/links) já está na main, mas em 16/12/2026 13:05 a página publicada ainda servia a versão anterior (cache/CDN). Reconferir até a versão nova aparecer.
 
 ## Concluído
 
