@@ -126,11 +126,14 @@ function renderQuotes(){
  latestCash=Object.keys(sources).map(s=>cash.filter(q=>q.source===s).at(-1)).filter(Boolean);
  document.getElementById('status').textContent=current?'Consulta · '+dateTime(current):'Aguardando primeira consulta';
 document.getElementById('precos').innerHTML=cashHtml();
+const previousRate=document.getElementById('milheiro')?.value;
 document.getElementById('milhas').innerHTML=mileHtml();
+const mileageRate=document.getElementById('milheiro');
+if(previousRate!==undefined)mileageRate.value=previousRate;
+mileageRate.addEventListener('input',renderBars);
 renderBars();
 document.getElementById('historico').innerHTML='<article class="card chart-card"><h2>Histórico completo</h2><p class="muted">Preço em dinheiro por pessoa</p>'+chart()+'<div class="legend">'+Object.keys(sources).map(s=>'<span><span class="dot" style="background:'+sources[s].color+'"></span>'+s+'</span>').join('')+'</div></article><article class="card"><h2>Último preço × mínimo histórico</h2>'+minima()+'</article>';
 }
-document.getElementById('milheiro').addEventListener('input',renderBars);
 renderQuotes();
 const tabs=[...document.querySelectorAll('[role=tab]')];
 function openTab(button){for(const t of tabs){const active=t===button;t.setAttribute('aria-selected',active);t.tabIndex=active?0:-1;document.getElementById(t.getAttribute('aria-controls')).hidden=!active}}
