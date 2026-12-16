@@ -8,6 +8,8 @@ Registro pedido por Max em 16/12/2026. Atualizar este arquivo a cada etapa: marc
 
 ## Concluído
 
+- [x] **Link no card de menor preço e link sempre da coleta mais recente** (16/12/2026): o destaque "Menor preço por pessoa" ganhou o mesmo botão "Abrir busca em <fonte> ↗" dos cartões. Nos cartões da aba Preços, o botão agora usa a oferta mais recente da fonte (entre dinheiro/milhas/misto exibidos), mesmo quando o valor mostrado é o "último válido" confirmado e a coleta nova é estimativa (ex. LATAM) — o link nunca reaproveita coleta anterior havendo coleta nova. Aba Milhas já usava a oferta mais recente por fonte/modalidade.
+
 - [x] **Painel novo no ar** (16/12/2026 13:37): o Pages só publica pelo job "publicar" do workflow; disparo com os dados das 12:45 (execução 49848234474) renderizou e publicou a versão com botão com destino e total para os seis, verificada na página.
 
 - [x] **Valor do milheiro (R$ 20)** (16/12/2026): Max decidiu manter R$ 20 como padrão. É uma premissa editável no painel (não cotação de mercado), usada só no "custo equivalente por pessoa"; referências da coleta de 16/12/2026 12:45: Smiles & Money implica ~R$ 17,98/milheiro e LATAM dinheiro vs milhas ~R$ 28,80/milheiro.
