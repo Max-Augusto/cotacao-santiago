@@ -1,9 +1,10 @@
 """Validate public Muse fare data and merge it into the rendered dashboard."""
 from datetime import datetime, timedelta
 import json
+import re
 from pathlib import Path
 import sys
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
 HISTORY = Path("muse-historico.jsonl")
@@ -54,7 +55,12 @@ def public_url(value, source):
     if (url.scheme != "https" or url.netloc not in (domain, "www." + domain)
             or len(url.path) > 900 or len(value) > 1800):
         raise ValueError("link inválido")
-    return urlunsplit((url.scheme, url.netloc, url.path, "", ""))
+    allowed = {"adultsv2", "childrenv2", "cabinclass", "rtn", "p", "originAirport",
+               "destinationAirport", "departureDate", "returnDate", "adults", "children",
+               "tripType", "searchType", "novo-resultado-voos", "sort"}
+    params = [(key, value) for key, value in parse_qsl(url.query)
+              if key in allowed and re.fullmatch(r"[A-Za-z0-9_-]{1,35}(?:\|[0-9]{1,2})?", value)]
+    return urlunsplit((url.scheme, url.netloc, url.path, urlencode(params), ""))
 
 
 def normalize(data, now):
