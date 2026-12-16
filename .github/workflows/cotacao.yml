@@ -1,7 +1,7 @@
 name: Cotação diária de Santiago
 on:
   schedule:
-    - cron: '0 6 * * *'
+    - cron: '0 6,18 * * *'
       timezone: America/Sao_Paulo
   workflow_dispatch:
     inputs:
@@ -16,6 +16,10 @@ on:
           - maxmilhas
           - smiles
           - latam
+          - expedia
+          - kayak
+          - vaidepromo
+          - skyscanner
 
 permissions:
   contents: write
@@ -27,20 +31,32 @@ concurrency:
 jobs:
   cotar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Reaproveitar navegador de consulta
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-1.58.0-chromium
       - name: Instalar navegador de consulta
         run: |
           python3 -m pip install playwright==1.58.0
           python3 -m playwright install --with-deps chromium
       - name: Consultar fontes e gerar dashboard
         run: |
+          set -o pipefail
           if [ "$FONTE" = "todas" ]; then
-            python3 atualizar_painel.py
+            python3 atualizar_painel.py 2>&1 | tee /tmp/coletor.log
           else
-            python3 atualizar_painel.py --source "$FONTE" --diagnostic
+            python3 atualizar_painel.py --source "$FONTE" --diagnostic 2>&1 | tee /tmp/coletor.log
           fi
+          {
+            echo '## Diagnóstico por fonte'
+            echo '```'
+            grep '\[diagnostico\]' /tmp/coletor.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
         env:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           FONTE: ${{ inputs.fonte || 'todas' }}
