@@ -92,7 +92,7 @@ A conta Muse informou que ainda não dispõe de conexão de escrita com o reposi
 
 ### Publicação de dados do Muse
 
-O workflow de cotação recebe o campo opcional `muse_json` no disparo manual da branch `main`. A execução [49805912007](https://github.com/Max-Augusto/cotacao-santiago/actions/runs/49805912007) importou quatro preços reais do Muse (Skyscanner, KAYAK, MaxMilhas e Vai de Promo) e publicou o painel. A credencial do Muse ainda não foi ativada.
+O workflow de cotação recebe o campo opcional `muse_json` no disparo manual da branch `main`. A execução [49805912007](https://github.com/Max-Augusto/cotacao-santiago/actions/runs/49805912007) importou quatro preços reais do Muse (Skyscanner, KAYAK, MaxMilhas e Vai de Promo) e publicou o painel. A credencial restrita do Muse foi cadastrada e o envio autenticado foi validado em 16/12/2026. A [execução 49807975147](https://github.com/Max-Augusto/cotacao-santiago/actions/runs/49807975147) chegou ao importador, mas foi rejeitada por formato. A [execução 49808167559](https://github.com/Max-Augusto/cotacao-santiago/actions/runs/49808167559), disparada pelo Muse com uma carga válida, importou e publicou as mesmas quatro ofertas com o horário original de 10h08. O teste usou aprovação pontual no Muse. Uma execução recorrente sem intervenção ainda precisa ser validada.
 
 `importar_muse.py` valida viagem, data, turno, fonte, moeda, modalidade, posse de total confirmado ou estimativa, taxas e URL pública. Guarda apenas os dados validados em `muse-historico.jsonl`. A renderização combina os registros por turno sem substituir o histórico do coletor. Quando há duas ofertas para a mesma fonte e modalidade, prioriza a confirmada e depois a mais recente.
 
