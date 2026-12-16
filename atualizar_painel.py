@@ -1,7 +1,7 @@
 """Consultar tarifas públicas e renderizar o painel privado de Santiago."""
 import argparse
 import asyncio
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 import json
 import os
@@ -576,9 +576,11 @@ async def main(render_only=False, source="todas", diagnostic_mode=False):
             offers.extend(fresh)
             status[source] = message
             print(f"{source}: {message}")
-        # Duas coletas por dia (6h e 18h): cada turno é um registro próprio.
-        # Uma repetição no mesmo turno substitui o registro daquele turno.
-        slot = "06" if now.hour < 12 else "18"
+        scheduled = os.environ.get("COTACAO_AGENDADA", "").split()
+        hour = int(scheduled[1]) if len(scheduled) == 5 and scheduled[1] in {"0", "6", "12", "18"} else now.hour // 6 * 6
+        slot = f"{hour:02d}"
+        if now.hour < hour:
+            today = (now.date() - timedelta(days=1)).isoformat()
         runs = [r for r in runs
                 if not (r["date"] == today and r.get("slot", "06") == slot)]
         runs.append(dict(date=today, slot=slot,
