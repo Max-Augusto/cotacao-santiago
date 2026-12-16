@@ -5,9 +5,10 @@ Registro pedido por Max em 16/12/2026. Atualizar este arquivo a cada etapa: marc
 ## Em andamento
 
 - [ ] **LATAM milhas + dinheiro** (investigação 16/12/2026): na etapa "Combine suas milhas + dinheiro para pagar" não há slider, proporções nem opção de pagar parte em dinheiro — só o subtotal fixo por pessoa (98.656 milhas + R$ 303,80 de taxas) e os botões "Alterar voo"/"Continuar para seleção de assentos". Ou seja, antes de assentos não existe combinação distinta; se existir, só depois, no fluxo de dados/pagamento (não avançamos até lá). Reverificação com preço fresco falhou em 16/12/2026 à tarde: busca de resgate instável ("A busca está demorando mais que o normal"; aviso de instabilidade do LATAM Pass). Regra mantida: só registrar oferta mista se a LATAM oferecer proporção distinta; nunca duplicar a oferta só milhas. Confirmar de novo quando o resgate estabilizar.
-- [ ] **Propagação do painel no GitHub Pages**: código novo (botão/total/links) já está na main, mas em 16/12/2026 13:05 a página publicada ainda servia a versão anterior (cache/CDN). Reconferir até a versão nova aparecer.
 
 ## Concluído
+
+- [x] **Painel novo no ar** (16/12/2026 13:37): o Pages só publica pelo job "publicar" do workflow; disparo com os dados das 12:45 (execução 49848234474) renderizou e publicou a versão com botão com destino e total para os seis, verificada na página.
 
 - [x] **Valor do milheiro (R$ 20)** (16/12/2026): Max decidiu manter R$ 20 como padrão. É uma premissa editável no painel (não cotação de mercado), usada só no "custo equivalente por pessoa"; referências da coleta de 16/12/2026 12:45: Smiles & Money implica ~R$ 17,98/milheiro e LATAM dinheiro vs milhas ~R$ 28,80/milheiro.
 - [x] **Coleta em paralelo — configuração** (16/12/2026): agendamentos `cotacao-cnf-scl-06h` e `cotacao-cnf-scl-18h` atualizados para disparar as oito fontes simultaneamente em janelas separadas do navegador da nuvem, reutilizando a sessão LATAM logada e fechando as janelas temporárias ao final. Validação prática na coleta das 18h de 16/12/2026.
