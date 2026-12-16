@@ -99,15 +99,10 @@ async def latam(browser):
             await result.nth(min(eligible, key=lambda row: row[1])[0]).click()
 
         async def basic():
-            await page.get_by_role("button", name=re.compile("Tarifa BASIC.*Escolher a tarifa BASIC", re.I)).first.click(timeout=15000)
-            confirm = page.get_by_test_id("current-brand-button")
-            option = page.get_by_role("button", name=re.compile("^Continuar e passar"))
-            try:
-                await confirm.click(timeout=4000)
-            except Exception:
-                if await option.is_visible():
-                    await option.click(timeout=4000)
-                    await confirm.click(timeout=5000)
+            name = re.compile(r"Escolher a tarifa BASIC e (?:passa para o voo seguinte|continuar)", re.I)
+            await page.get_by_role("button", name=name).first.click(timeout=15000)
+            keep = page.get_by_role("dialog").get_by_role("button", name=name)
+            await keep.click(timeout=12000)
 
         await cheapest()
         await basic()
@@ -116,12 +111,14 @@ async def latam(browser):
         await basic()
         subtotal = page.get_by_text("Subtotal", exact=True).last
         await subtotal.wait_for(timeout=25000)
+        per_person = subtotal.locator("xpath=../..").get_by_text(re.compile(r"^Por pessoa"))
+        await per_person.wait_for(timeout=5000)
         displayed = cents(await subtotal.locator("..").inner_text())
         return [quote("LATAM", "cash", displayed * 6, LATAM,
                       "Basic · preço exibido por pessoa; total estimado para seis",
                       confirmed=False)], "Preço por pessoa, sem total confirmado. Resgates não verificados."
     except Exception:
-        return [], "O site LATAM não apresentou um resumo que pudesse ser verificado."
+        return [], "A LATAM não retornou um subtotal em dinheiro. A busca com milhas requer login."
     finally:
         await page.close()
 
