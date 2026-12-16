@@ -21,7 +21,27 @@ LATAM = (
 )
 SMILES = "https://www.smiles.com.br/mfe/emissao-passagem/"
 SOURCES = ("Google Voos", "MaxMilhas", "Smiles", "LATAM")
+SOURCE_KEYS = {
+    "google": "Google Voos",
+    "maxmilhas": "MaxMilhas",
+    "smiles": "Smiles",
+    "latam": "LATAM",
+}
 NOW = ZoneInfo("America/Sao_Paulo")
+DIAGNOSTIC = False
+
+
+def log_stage(source, variant, stage, result="inicio", error=None):
+    """Registrar só fonte/variante/etapa/tipo de erro, sem mensagens da página.
+
+    Mensagens de exceção do navegador podem conter URL, seletores ou conteúdo
+    da sessão; por isso o log nunca inclui str(error), HTML ou credenciais.
+    """
+    line = (f"[diagnostico] fonte={source} variante={variant} "
+            f"etapa={stage} resultado={result}")
+    if error is not None:
+        line += f" erro={type(error).__name__}"
+    print(line, flush=True)
 
 
 def cents(value):
@@ -38,56 +58,99 @@ def quote(source, mode, cash, url, detail, *, miles=0, confirmed=True):
 
 async def google():
     if not os.environ.get("SERPAPI_KEY"):
+        log_stage("Google Voos", "dinheiro", "verificar-chave", "sem-chave")
         return [], "Chave SerpApi ainda não configurada."
     options, warnings = await asyncio.to_thread(cotar.fetch_quotes)
+    for warning in warnings:
+        # Os avisos de cotar.py são textos genéricos, sem chave nem resposta bruta.
+        log_stage("Google Voos", "dinheiro", "consulta", "aviso")
+        print(f"[diagnostico] fonte=Google Voos aviso={warning}", flush=True)
     if not options:
         return [], "Consulta ao Google Voos indisponível."
     best = min(options, key=lambda option: option["centavos"])
     return [quote("Google Voos", "cash", best["centavos"],
                   "https://www.google.com/travel/flights/br",
-                  best["modalidade"] + " · preço exibido para seis")], "Cotado"
+                  best["modalidade"] + " · preço exibido para seis"
+                  " · taxas não explicitadas no registro")], "Cotado"
 
 
-async def max_price(browser, url):
+async def max_price(browser, url, variant):
     page = await browser.new_page(locale="pt-BR")
+    stage = "abrir-pagina"
     try:
+        log_stage("MaxMilhas", variant, stage)
         await page.goto(url, wait_until="domcontentloaded")
+        stage = "aguardar-seis-passageiros"
+        log_stage("MaxMilhas", variant, stage)
         await page.get_by_role("button", name=re.compile("6 passageiros")).first.wait_for(timeout=30000)
+        stage = "aguardar-valor-total"
+        log_stage("MaxMilhas", variant, stage)
         label = page.get_by_text("Valor total", exact=True).first
         await label.wait_for(timeout=35000)
-        return cents(await label.locator("xpath=../..").inner_text())
+        stage = "ler-valor-total"
+        log_stage("MaxMilhas", variant, stage)
+        value = cents(await label.locator("xpath=../..").inner_text())
+        log_stage("MaxMilhas", variant, stage, "ok")
+        return value
+    except Exception as error:
+        log_stage("MaxMilhas", variant, stage, "falha", error)
+        raise
     finally:
         await page.close()
 
 
 async def maxmilhas(browser):
     base = MAX
-    urls = [
-        base + f"RT/CNF/SCL/{OUTBOUND}/{INBOUND}/5/1/0/EC",
-        base + f"OW/CNF/SCL/{OUTBOUND}/5/1/0/EC",
-        base + f"OW/SCL/CNF/{INBOUND}/5/1/0/EC",
+    variants = [
+        ("ida-e-volta", base + f"RT/CNF/SCL/{OUTBOUND}/{INBOUND}/5/1/0/EC"),
+        ("ida", base + f"OW/CNF/SCL/{OUTBOUND}/5/1/0/EC"),
+        ("volta", base + f"OW/SCL/CNF/{INBOUND}/5/1/0/EC"),
     ]
-    rt, outward, back = await asyncio.gather(
-        *(max_price(browser, url) for url in urls), return_exceptions=True,
-    )
+    urls = [url for _, url in variants]
+    if DIAGNOSTIC:
+        results = []
+        for variant, url in variants:
+            try:
+                results.append(await max_price(browser, url, variant))
+            except Exception as error:  # etapa já registrada em max_price
+                results.append(error)
+        rt, outward, back = results
+    else:
+        rt, outward, back = await asyncio.gather(
+            *(max_price(browser, url, variant) for variant, url in variants),
+            return_exceptions=True,
+        )
     fares = []
     if isinstance(rt, int):
-        fares.append(quote("MaxMilhas", "cash", rt, urls[0], "ida e volta · total exibido"))
+        fares.append(quote("MaxMilhas", "cash", rt, urls[0],
+                           "ida e volta · total exibido para seis"
+                           " · taxas não explicitadas no registro"))
     if isinstance(outward, int) and isinstance(back, int):
         fares.append(quote("MaxMilhas", "cash", outward + back, urls[1],
-                           "dois pedidos · totais exibidos",))
+                           "dois pedidos · totais exibidos para seis"
+                           " · taxas não explicitadas no registro"))
     if fares:
         return [min(fares, key=lambda fare: fare["cash"])], "Cotado"
-    return [], "A MaxMilhas não mostrou o total para seis."
+    failed = [variant for (variant, _), result in zip(variants, (rt, outward, back))
+              if not isinstance(result, int)]
+    return [], ("A MaxMilhas não mostrou o total para seis "
+                f"(variantes sem total: {', '.join(failed)}; etapa no log).")
 
 
 async def latam(browser):
     page = await browser.new_page(locale="pt-BR")
+    stage = "abrir-pagina"
     try:
+        log_stage("LATAM", "dinheiro-basic", stage)
         await page.goto(LATAM, wait_until="domcontentloaded")
         result = page.get_by_role("button", name=re.compile(r"Hora de saída.*Preço de um adulto"))
+        stage = "aguardar-resultados-ida"
+        log_stage("LATAM", "dinheiro-basic", stage)
         await result.first.wait_for(timeout=35000)
-        async def cheapest():
+        async def cheapest(leg):
+            nonlocal stage
+            stage = f"escolher-voo-{leg}"
+            log_stage("LATAM", "dinheiro-basic", stage)
             await result.first.wait_for(timeout=35000)
             eligible = await result.evaluate_all(r"""nodes => nodes.map((n,i) => {
               const t=n.getAttribute('aria-label') || n.textContent;
@@ -98,41 +161,61 @@ async def latam(browser):
                 raise ValueError("Tarifa LATAM indisponível")
             await result.nth(min(eligible, key=lambda row: row[1])[0]).click()
 
-        async def basic():
+        async def basic(leg):
+            nonlocal stage
+            stage = f"tarifa-basic-{leg}"
+            log_stage("LATAM", "dinheiro-basic", stage)
             name = re.compile(r"Escolher a tarifa BASIC e (?:passa para o voo seguinte|continuar)", re.I)
             await page.get_by_role("button", name=name).first.click(timeout=15000)
+            stage = f"confirmar-basic-{leg}"
+            log_stage("LATAM", "dinheiro-basic", stage)
             keep = page.get_by_role("dialog").get_by_role("button", name=name)
             await keep.click(timeout=12000)
 
-        await cheapest()
-        await basic()
+        await cheapest("ida")
+        await basic("ida")
+        stage = "aguardar-resultados-volta"
+        log_stage("LATAM", "dinheiro-basic", stage)
         await page.get_by_role("heading", name=re.compile("Escolha um voo de volta")).wait_for(timeout=35000)
-        await cheapest()
-        await basic()
+        await cheapest("volta")
+        await basic("volta")
+        stage = "aguardar-subtotal"
+        log_stage("LATAM", "dinheiro-basic", stage)
         subtotal = page.get_by_text("Subtotal", exact=True).last
         await subtotal.wait_for(timeout=25000)
+        stage = "ler-preco-por-pessoa"
+        log_stage("LATAM", "dinheiro-basic", stage)
         per_person = subtotal.locator("xpath=../..").get_by_text(re.compile(r"^Por pessoa"))
         await per_person.wait_for(timeout=5000)
         displayed = cents(await subtotal.locator("..").inner_text())
+        log_stage("LATAM", "dinheiro-basic", stage, "ok")
         return [quote("LATAM", "cash", displayed * 6, LATAM,
-                      "Basic · preço exibido por pessoa; total estimado para seis",
+                      "Basic · preço por pessoa com taxas; total estimado para seis",
                       confirmed=False)], "Preço por pessoa, sem total confirmado. Resgates não verificados."
-    except Exception:
-        return [], "A LATAM não retornou um subtotal em dinheiro. A busca com milhas requer login."
+    except Exception as error:
+        log_stage("LATAM", "dinheiro-basic", stage, "falha", error)
+        return [], (f"A LATAM não retornou um subtotal em dinheiro (etapa: {stage}). "
+                    "A busca com milhas requer login.")
     finally:
         await page.close()
 
 
-async def smiles_leg(browser, origin, destination, timestamp):
+async def smiles_leg(browser, origin, destination, timestamp, leg):
     url = (SMILES + f"?adults=5&children=1&infants=0&cabin=ALL&tripType=2&segments=1"
            f"&departureDate={timestamp}&originAirport={origin}&destinationAirport={destination}"
            "&searchType=congenere&isFlexibleDateChecked=false&novo-resultado-voos=true")
     url += "&isElegible=false&returnDate="
     page = await browser.new_page(locale="pt-BR")
     indicative = {}
+    stage = "abrir-pagina"
     try:
+        log_stage("Smiles", leg, stage)
         await page.goto(url, wait_until="domcontentloaded")
+        stage = "selecionar-tarifa"
+        log_stage("Smiles", leg, stage)
         await page.get_by_role("button", name="Selecionar tarifa", exact=True).first.click(timeout=65000)
+        stage = "ler-opcoes-milhas-e-mixed"
+        log_stage("Smiles", leg, stage)
         options = await page.get_by_role("checkbox", name=re.compile(r"^\d[\d.]* milhas")).all()
         for option in options:
             label = await option.evaluate("""element => element.getAttribute("aria-label") ||
@@ -142,34 +225,54 @@ async def smiles_leg(browser, origin, destination, timestamp):
                 mode = "mixed" if "R$" in label else "miles"
                 indicative[mode] = (cents(label) if mode == "mixed" else 0,
                                     int(amount[1].replace(".", "")))
+        log_stage("Smiles", leg, stage,
+                  "ok" if indicative else "sem-opcoes")
+        stage = "combinar"
+        log_stage("Smiles", leg, stage)
         combinations = page.get_by_role("button", name="Combinar", exact=True)
         if await combinations.count() < 2:
-            return indicative, None, url
+            log_stage("Smiles", leg, stage, "sem-resumo")
+            return indicative, None, url, stage
         await combinations.nth(1).click(timeout=10000)
+        stage = "confirmar"
+        log_stage("Smiles", leg, stage)
         await page.get_by_role("button", name="Confirmar", exact=True).click(timeout=10000)
+        stage = "confirmar-selecao"
+        log_stage("Smiles", leg, stage)
         await page.get_by_role("button", name="Confirmar seleção", exact=True).click(timeout=12000)
+        stage = "aguardar-resumo-pedido"
+        log_stage("Smiles", leg, stage)
         await page.get_by_role("heading", name="Resumo do pedido", exact=True).wait_for(timeout=30000)
+        stage = "ler-total-com-taxas"
+        log_stage("Smiles", leg, stage)
         taxes = page.get_by_text("Dinheiro", exact=True).last
         await taxes.click(timeout=8000)
         total = page.get_by_role("heading", name="Total", exact=True).last
         value = await total.locator("..").inner_text()
         miles = re.search(r"([0-9.]+)\s+milhas", value, re.I)
         if not miles:
-            return indicative, None, url
-        return indicative, (cents(value), int(miles[1].replace(".", ""))), url
-    except Exception:
-        return indicative, None, url
+            log_stage("Smiles", leg, stage, "sem-milhas-no-total")
+            return indicative, None, url, stage
+        log_stage("Smiles", leg, stage, "ok")
+        return indicative, (cents(value), int(miles[1].replace(".", ""))), url, None
+    except Exception as error:
+        log_stage("Smiles", leg, stage, "falha", error)
+        return indicative, None, url, stage
     finally:
         await page.close()
 
 
 async def smiles(browser):
-    ida, volta = await asyncio.gather(
-        smiles_leg(browser, "CNF", "SCL", "1815706800000"),
-        smiles_leg(browser, "SCL", "CNF", "1816570800000"),
-    )
-    public_ida, confirmed_ida, url = ida
-    public_volta, confirmed_volta, _ = volta
+    if DIAGNOSTIC:
+        ida = await smiles_leg(browser, "CNF", "SCL", "1815706800000", "ida")
+        volta = await smiles_leg(browser, "SCL", "CNF", "1816570800000", "volta")
+    else:
+        ida, volta = await asyncio.gather(
+            smiles_leg(browser, "CNF", "SCL", "1815706800000", "ida"),
+            smiles_leg(browser, "SCL", "CNF", "1816570800000", "volta"),
+        )
+    public_ida, confirmed_ida, url, failed_ida = ida
+    public_volta, confirmed_volta, _, failed_volta = volta
     fares = []
     for mode in ("miles", "mixed"):
         if mode == "mixed" and confirmed_ida and confirmed_volta:
@@ -183,7 +286,11 @@ async def smiles(browser):
                                miles=miles, confirmed=False))
     if fares:
         return fares, "Tarifas encontradas; consulte a indicação de taxas em cada opção."
-    return [], "A Smiles não apresentou preços verificáveis para ambos os trechos."
+    stages = ", ".join(
+        f"{leg}: {stage}" for leg, stage in
+        (("ida", failed_ida), ("volta", failed_volta)) if stage)
+    suffix = f" (etapas: {stages})" if stages else ""
+    return [], f"A Smiles não apresentou preços verificáveis para ambos os trechos{suffix}."
 
 
 async def outside_google():
@@ -197,6 +304,42 @@ async def outside_google():
             await browser.close()
 
 
+async def run_source(key):
+    if key == "google":
+        return await google()
+    from playwright.async_api import async_playwright
+    collectors = {"maxmilhas": maxmilhas, "smiles": smiles, "latam": latam}
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            return await collectors[key](browser)
+        finally:
+            await browser.close()
+
+
+async def diagnostic(source):
+    """Reproduzir uma fonte por vez sem tocar histórico, HTML ou publicação."""
+    keys = list(SOURCE_KEYS) if source == "todas" else [source]
+    for key in keys:
+        name = SOURCE_KEYS[key]
+        log_stage(name, "diagnostico", "inicio-fonte")
+        try:
+            offers, message = await run_source(key)
+        except Exception as error:
+            log_stage(name, "diagnostico", "executar-fonte", "falha", error)
+            offers, message = [], "Falha de consulta (etapa no log)."
+        print(f"[diagnostico] fonte={name} status={message} ofertas={len(offers)}",
+              flush=True)
+        for offer in offers:
+            # Só modalidade/valores/confirmação/detalhe genérico; nunca URL de sessão.
+            print("[diagnostico] oferta "
+                  f"fonte={offer['source']} modalidade={offer['mode']} "
+                  f"dinheiro_centavos={offer['cash']} milhas={offer['miles']} "
+                  f"confirmado={offer['confirmed']} detalhe={offer['detail']}",
+                  flush=True)
+    print("[diagnostico] historico_e_publicacao=nao_alterados", flush=True)
+
+
 def read_history():
     return [json.loads(l) for l in HISTORY.read_text().splitlines()] if HISTORY.exists() else []
 
@@ -207,7 +350,12 @@ def render(runs):
     Path("index.html").write_text(template.replace('{"runs":[]}', data, 1), encoding="utf-8")
 
 
-async def main(render_only=False):
+async def main(render_only=False, source="todas", diagnostic_mode=False):
+    global DIAGNOSTIC
+    DIAGNOSTIC = diagnostic_mode
+    if diagnostic_mode:
+        await diagnostic(source)
+        return
     runs = read_history()
     now = datetime.now(NOW)
     today = now.date().isoformat()
@@ -236,4 +384,9 @@ async def main(render_only=False):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("--render-only", action="store_true")
-    asyncio.run(main(cli.parse_args().render_only))
+    cli.add_argument("--source", choices=["todas", *SOURCE_KEYS], default="todas",
+                    help="fonte do diagnóstico (padrão: todas, uma por vez)")
+    cli.add_argument("--diagnostic", action="store_true",
+                    help="só registrar etapas; não alterar histórico nem publicar")
+    args = cli.parse_args()
+    asyncio.run(main(args.render_only, args.source, args.diagnostic))

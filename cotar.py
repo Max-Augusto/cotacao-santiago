@@ -69,6 +69,8 @@ def leg(item):
 def fetch_quotes():
     quotes, warnings = [], []
     try:
+        print("[diagnostico] fonte=Google Voos variante=trechos-separados "
+              "etapa=consultar-ida-e-volta resultado=inicio", flush=True)
         outgoing = search("CNF", "SCL", OUTBOUND)
         incoming = search("SCL", "CNF", RETURN)
         if not outgoing or not incoming:
@@ -80,10 +82,17 @@ def fetch_quotes():
             "ida": leg(ida),
             "volta": leg(volta),
         })
-    except (RuntimeError, KeyError):
+        print("[diagnostico] fonte=Google Voos variante=trechos-separados "
+              "etapa=consultar-ida-e-volta resultado=ok", flush=True)
+    except (RuntimeError, KeyError) as error:
+        print("[diagnostico] fonte=Google Voos variante=trechos-separados "
+              f"etapa=consultar-ida-e-volta resultado=falha erro={type(error).__name__}",
+              flush=True)
         warnings.append("Não consegui cotar os dois trechos separados.")
 
     try:
+        print("[diagnostico] fonte=Google Voos variante=ida-e-volta "
+              "etapa=consultar-ida resultado=inicio", flush=True)
         choices = search("CNF", "SCL", OUTBOUND, round_trip=True)
         ida = next(item for item in choices if item.get("departure_token"))
         returns = search("CNF", "SCL", OUTBOUND, round_trip=True,
@@ -91,13 +100,18 @@ def fetch_quotes():
         if not returns:
             raise RuntimeError("Sem volta combinável.")
         volta = returns[0]
+        print("[diagnostico] fonte=Google Voos variante=ida-e-volta "
+              "etapa=consultar-volta resultado=ok", flush=True)
         quotes.append({
             "modalidade": "ida e volta em um pedido",
             "centavos": volta["price"] * 100,
             "ida": leg(ida),
             "volta": leg(volta),
         })
-    except (RuntimeError, KeyError, StopIteration):
+    except (RuntimeError, KeyError, StopIteration) as error:
+        print("[diagnostico] fonte=Google Voos variante=ida-e-volta "
+              f"etapa=consultar-ida-ou-volta resultado=falha erro={type(error).__name__}",
+              flush=True)
         warnings.append("Não consegui cotar ida e volta no mesmo pedido.")
     return quotes, warnings
 
