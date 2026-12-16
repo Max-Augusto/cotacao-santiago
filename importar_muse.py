@@ -55,11 +55,21 @@ def public_url(value, source):
     if (url.scheme != "https" or url.netloc not in (domain, "www." + domain)
             or len(url.path) > 900 or len(value) > 1800):
         raise ValueError("link inválido")
+    # Parâmetros públicos de busca por fonte. Sem isto, Google (tfs), Expedia
+    # (leg1/leg2/passengers) e LATAM (origin/destination/datas) perdiam a busca
+    # e o painel publicava URLs genéricas que não abriam a oferta/busca.
+    # Parâmetros de sessão (ex. journeyContinuationId) continuam fora.
     allowed = {"adultsv2", "childrenv2", "cabinclass", "rtn", "p", "originAirport",
                "destinationAirport", "departureDate", "returnDate", "adults", "children",
-               "tripType", "searchType", "novo-resultado-voos", "sort"}
+               "infants", "cabin", "tripType", "searchType", "novo-resultado-voos", "sort",
+               "tfs", "hl", "curr",
+               "d1", "d2", "leg1", "leg2", "mode", "options", "passengers", "trip",
+               "sortOrder", "sortType",
+               "origin", "destination", "outbound", "inbound", "adt", "chd", "inf",
+               "redemption"}
     params = [(key, value) for key, value in parse_qsl(url.query)
-              if key in allowed and re.fullmatch(r"[A-Za-z0-9_-]{1,35}(?:\|[0-9]{1,2})?", value)]
+              if key in allowed
+              and re.fullmatch(r"[\w .,:;|()\[\]/+\-]{1,600}", value, re.UNICODE)]
     return urlunsplit((url.scheme, url.netloc, url.path, urlencode(params), ""))
 
 
