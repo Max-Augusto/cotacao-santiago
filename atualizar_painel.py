@@ -10,6 +10,7 @@ import re
 from zoneinfo import ZoneInfo
 
 import cotar
+import importar_muse
 
 HISTORY = Path("painel-historico.jsonl")
 OUTBOUND, INBOUND = "2027-07-16", "2027-07-26"
@@ -548,6 +549,7 @@ def read_history():
 
 
 def render(runs):
+    runs = importar_muse.combine(runs, importar_muse.read())
     template = Path("dashboard.html").read_text(encoding="utf-8")
     data = json.dumps({"runs": runs}, ensure_ascii=False).replace("<", "\\u003c")
     Path("index.html").write_text(template.replace('{"runs":[]}', data, 1), encoding="utf-8")
