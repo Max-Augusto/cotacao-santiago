@@ -1,4 +1,5 @@
 name: Cotação diária de Santiago
+run-name: ${{ inputs.painel_request && format('Cotação pelo painel · {0}', inputs.painel_request) || 'Cotação diária de Santiago' }}
 on:
   schedule:
     - cron: '0 0 * * *'
@@ -11,6 +12,10 @@ on:
       timezone: America/Sao_Paulo
   workflow_dispatch:
     inputs:
+      painel_request:
+        description: 'Identificador opcional da solicitação'
+        required: false
+        type: string
       render_only:
         description: 'Republicar o painel usando o histórico existente'
         required: false
