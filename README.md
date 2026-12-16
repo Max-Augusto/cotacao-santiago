@@ -6,9 +6,14 @@ Painel familiar para acompanhar passagens econômicas de **Confins (CNF) a Santi
 
 As coletas são agendadas para **06h e 18h, America/Sao_Paulo**, até a data da ida. O GitHub Actions pode começar depois do horário agendado. Cada turno é um registro próprio no histórico: a coleta das 18h não apaga a das 06h, e uma repetição no mesmo turno atualiza só aquele turno.
 
-## Estado em 16/12/2026 (em validação)
+## Estado verificado em 16/12/2026
 
-A última linha publicada do histórico antes desta rodada é de 16/12/2026 às 07:54 (-03): só o Google Voos retornou cotação automática, **R$ 17.233,00 para seis** (média de **R$ 2.872,17**), em dinheiro por trechos separados, sem explicitar se inclui taxas.
+A coleta completa de validação na `main` foi a [execução 49798005694](https://github.com/Max-Augusto/cotacao-santiago/actions/runs/49798005694). O registro das 09:36 (-03), turno `06`, substituiu o registro anterior do mesmo turno e só o Google Voos retornou cotação automática: **R$ 17.301,00 para seis** (média de **R$ 2.883,50**), em dinheiro por trechos separados, sem explicitar se inclui taxas. As outras sete fontes foram tentadas e registraram status de falha, sem preço inventado:
+
+- MaxMilhas: sem total para seis nas variantes ida e volta, ida e volta separadas.
+- Smiles: sem preços verificáveis nos dois trechos; etapa `selecionar-tarifa` na ida e na volta.
+- LATAM: sem subtotal em dinheiro; etapa `aguardar-resultados-ida`. Milhas requer login.
+- Expedia, KAYAK, Vai de Promo e Skyscanner: sem total para seis nem preço por pessoa verificável na página retornada ao runner.
 
 Na branch `diagnostico-fontes`, cada fonte atual foi reproduzida uma por vez no GitHub Actions, sem alterar histórico nem publicar:
 
@@ -19,9 +24,9 @@ Na branch `diagnostico-fontes`, cada fonte atual foi reproduzida uma por vez no 
 | LATAM | [execução 49790503345](https://github.com/Max-Augusto/cotacao-santiago/actions/runs/49790503345) | Sem oferta; falha ao aguardar resultados (etapa exata em conferência nos logs). |
 | Google Voos | [execução 49791478188](https://github.com/Max-Augusto/cotacao-santiago/actions/runs/49791478188) | Cotado em dinheiro. |
 
-As linhas `[diagnostico]` dos logs são a evidência da etapa de cada falha; este README só afirma a etapa exata depois da conferência linha a linha. Nas quatro execuções, registro de histórico, artefato e publicação foram pulados, como esperado no modo diagnóstico.
+Nas quatro execuções de diagnóstico, registro de histórico, artefato e publicação foram pulados, como esperado. A etapa de cada fonte na coleta completa está no status da última linha do histórico e no resumo `[diagnostico]` da execução.
 
-> Pendente nesta rodada: aplicar 06h/18h e as novas fontes na `main`, diagnosticar Expedia/KAYAK/Vai de Promo/Skyscanner uma por vez no Actions, validar uma execução completa com publicação e atualizar esta seção com o link dessa execução e o resultado final por fonte. Não declare a coleta concluída antes disso.
+> Pendências: fazer MaxMilhas, Smiles, LATAM, Expedia, KAYAK, Vai de Promo e Skyscanner retornarem preço verificável a partir do runner (hoje só o Google Voos cota automaticamente); confirmar a primeira coleta agendada das 18h criando o registro do turno `18`; e decidir se haverá coleta local com login para milhas LATAM. As alterações de 06h/18h, novas fontes e documentação já estão na `main` pelo PR 1.
 
 ## Fontes, modalidades, escopo e taxas
 
