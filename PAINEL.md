@@ -2,9 +2,9 @@
 
 Confins ⇄ Santiago · 16–26 jul 2027 · seis viajantes
 
-**MaxMilhas, verificado em 15/12/2026:** R$ 14.530,02 no Pix, ou R$ 2.421,67 por pessoa, com taxas e mala despachada à parte.
+**Referência manual da MaxMilhas em 15/12/2026:** R$ 14.530,02 no Pix, ou R$ 2.421,67 por pessoa, com taxas e mala despachada à parte.
 
-- [Dashboard visual](index.html). Use **Download raw file** e abra o HTML no navegador.
+- [Dashboard público no GitHub Pages](https://max-augusto.github.io/cotacao-santiago/).
 - [Atualizações das 6h de Brasília](https://github.com/Max-Augusto/cotacao-santiago/actions/workflows/cotacao.yml). Cada execução concluída também disponibiliza o ZIP **dashboard-santiago**.
 - [Histórico](painel-historico.jsonl).
 
