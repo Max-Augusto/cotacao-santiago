@@ -57,7 +57,7 @@ function cashHtml(){
 }
 function mileHtml(){
  const list=['Smiles','LATAM'].flatMap(source=>['mixed','miles'].map(mode=>[source,mode,latest(source,mode)]));
- return '<p class="muted section-label">Ida e volta por pessoa</p><div class="grid">'+list.map(([s,m,q])=>'<article class="card"><strong style="color:'+sources[s].color+'">'+s+'</strong><small>'+(m==='mixed'?'Milhas + dinheiro':'Só milhas')+'</small><div class="money">'+(q?number(q.miles/6)+' milhas':'—')+'</div><small>'+(q?'+ '+money(q.cash/6)+' em reais · '+date(q.date):esc(sourceStatus(s)))+offerLink(q)+'</small></article>').join('')+'</div>'
+ return '<p class="muted section-label">Ida e volta por pessoa</p><div class="grid">'+list.map(([s,m,q])=>'<article class="card"><strong style="color:'+sources[s].color+'">'+s+'</strong><small>'+(m==='mixed'?'Milhas + dinheiro':'Só milhas')+'</small><div class="money">'+(q?number(q.miles/6)+' milhas':'—')+'</div><small>'+(q?(q.cash?'+ '+money(q.cash/6)+' em reais · ':'')+date(q.date)+(q.confirmed?'':' · antes das taxas'):esc(sourceStatus(s)))+offerLink(q)+'</small></article>').join('')+'</div>'
  +'<article class="card note"><h2>Custo equivalente por pessoa</h2><label class="unit">Valor atribuído ao milheiro <input id="milheiro" type="number" min="0" step="1" value="20" inputmode="decimal"> reais</label><div class="legend"><span><span class="dot" style="background:#5c36cc"></span>Valor das milhas</span><span><span class="dot" style="background:#aacfae"></span>Pagamento em reais</span></div><div id="bars"></div><small>R$ 20 é uma premissa editável, independente da cotação.</small></article>';
 }
 function renderBars(){
