@@ -55,7 +55,7 @@ async def max_price(browser, url):
         await page.get_by_role("button", name=re.compile("6 passageiros")).first.wait_for(timeout=30000)
         label = page.get_by_text("Valor total", exact=True).first
         await label.wait_for(timeout=35000)
-        return cents(await label.locator("..").inner_text())
+        return cents(await label.locator("xpath=../..").inner_text())
     finally:
         await page.close()
 
@@ -130,14 +130,24 @@ async def smiles_leg(browser, origin, destination, timestamp):
     url = (SMILES + f"?adults=5&children=1&infants=0&cabin=ALL&tripType=2&segments=1"
            f"&departureDate={timestamp}&originAirport={origin}&destinationAirport={destination}"
            "&searchType=congenere&isFlexibleDateChecked=false&novo-resultado-voos=true")
+    url += "&isElegible=false&returnDate="
     page = await browser.new_page(locale="pt-BR")
+    indicative = {}
     try:
         await page.goto(url, wait_until="domcontentloaded")
         await page.get_by_role("button", name="Selecionar tarifa", exact=True).first.click(timeout=65000)
-        # Select the standard fare, not the Club-only option.
+        options = await page.get_by_role("checkbox", name=re.compile(r"^\d[\d.]* milhas")).all()
+        for option in options:
+            label = await option.evaluate("""element => element.getAttribute("aria-label") ||
+                element.closest("label")?.innerText || element.parentElement.innerText""")
+            amount = re.search(r"([0-9.]+)\s+milhas", label, re.I)
+            if amount:
+                mode = "mixed" if "R$" in label else "miles"
+                indicative[mode] = (cents(label) if mode == "mixed" else 0,
+                                    int(amount[1].replace(".", "")))
         combinations = page.get_by_role("button", name="Combinar", exact=True)
         if await combinations.count() < 2:
-            return None
+            return indicative, None, url
         await combinations.nth(1).click(timeout=10000)
         await page.get_by_role("button", name="Confirmar", exact=True).click(timeout=10000)
         await page.get_by_role("button", name="Confirmar seleção", exact=True).click(timeout=12000)
@@ -148,10 +158,10 @@ async def smiles_leg(browser, origin, destination, timestamp):
         value = await total.locator("..").inner_text()
         miles = re.search(r"([0-9.]+)\s+milhas", value, re.I)
         if not miles:
-            return None
-        return cents(value), int(miles[1].replace(".", "")), url
+            return indicative, None, url
+        return indicative, (cents(value), int(miles[1].replace(".", ""))), url
     except Exception:
-        return None
+        return indicative, None, url
     finally:
         await page.close()
 
@@ -161,11 +171,22 @@ async def smiles(browser):
         smiles_leg(browser, "CNF", "SCL", "1815706800000"),
         smiles_leg(browser, "SCL", "CNF", "1816570800000"),
     )
-    if ida and volta:
-        return [quote("Smiles", "mixed", ida[0] + volta[0], ida[2],
-                      "dois trechos · tarifa comum com taxas em reais", miles=ida[1] + volta[1])], (
-                          "Smiles & Money cotado. Só milhas não verificado.")
-    return [], "A Smiles não apresentou um total público verificável com taxas para ambos os trechos."
+    public_ida, confirmed_ida, url = ida
+    public_volta, confirmed_volta, _ = volta
+    fares = []
+    for mode in ("miles", "mixed"):
+        if mode == "mixed" and confirmed_ida and confirmed_volta:
+            fares.append(quote("Smiles", mode, confirmed_ida[0] + confirmed_volta[0], url,
+                               "dois trechos · tarifa comum com taxas em reais",
+                               miles=confirmed_ida[1] + confirmed_volta[1]))
+        elif mode in public_ida and mode in public_volta:
+            cash, miles = (sum(pair) * 6 for pair in zip(public_ida[mode], public_volta[mode]))
+            fares.append(quote("Smiles", mode, cash, url,
+                               "Tarifa por passageiro, antes das taxas. Total do grupo a confirmar.",
+                               miles=miles, confirmed=False))
+    if fares:
+        return fares, "Tarifas encontradas; consulte a indicação de taxas em cada opção."
+    return [], "A Smiles não apresentou preços verificáveis para ambos os trechos."
 
 
 async def outside_google():
