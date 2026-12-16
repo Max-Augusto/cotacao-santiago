@@ -74,7 +74,7 @@ Cada oferta registra fonte, modalidade (`cash`, `miles` ou `mixed`), dinheiro em
 
 Abra o repositório e envie este pedido:
 
-> Continue o projeto Max-Augusto/cotacao-santiago. Leia o README, o AGENTS.md, o workflow e a última linha do histórico. Reproduza o problema de uma fonte por vez no GitHub Actions, registrando a etapa que falha nos logs sem expor credenciais nem sessões. Preserve as coletas das 6h e 18h, o histórico por turno, os gráficos e a média por pessoa. Para cada fonte, informe quais modalidades foram verificadas, se o valor é para seis ou é uma estimativa, e se inclui taxas. Valide a execução e a publicação antes de declarar a coleta concluída. Atualize o README com o link da execução e as pendências.
+> Continue o projeto Max-Augusto/cotacao-santiago. Leia o README, o AGENTS.md, o workflow e a última linha do histórico. Reproduza o problema de uma fonte por vez no GitHub Actions, registrando a etapa que falha nos logs sem expor credenciais nem sessões. Preserve as coletas do GitHub Actions das 0h, 6h, 12h e 18h, o histórico por turno, os gráficos e a média por pessoa. Para cada fonte, informe quais modalidades foram verificadas, se o valor é para seis ou é uma estimativa, e se inclui taxas. Valide a execução e a publicação antes de declarar a coleta concluída. Atualize o README com o link da execução e as pendências.
 
 Trabalhe em branch e revise o diff antes de publicar na `main`. O projeto usa Python, Playwright e SerpApi e funciona independentemente do assistente que o mantém.
 
@@ -88,7 +88,7 @@ Teste pontual no navegador do Muse em 16/12/2026 para os seis passageiros. O Mus
 
 Em 16/12/2026, o Muse confirmou duas tarefas de cotação diária, identificadas como `cotacao-cnf-scl-06h` e `cotacao-cnf-scl-18h`, no fuso America/Sao_Paulo, até 15/07/2027 inclusive. As tarefas tentam as oito fontes e entregam relatório e JSON limpo na conversa. Nos sites de viagem, são estritamente de consulta, sem compra, reserva, emissão, resgate, transferência ou alteração de conta. Quando houver login, o titular pode assumir o navegador do Muse; sem sessão autorizada ou diante de verificação humana, a fonte fica indisponível no relatório. E-mail, códigos e sessões não fazem parte da coleta.
 
-A conta Muse informou que ainda não dispõe de conexão de escrita com o repositório. O GitHub Pages continua publicado pela rotina em GitHub Actions. A integração exige um canal de entrada para o JSON, validação do histórico por turno e autorização de escrita limitada ao repositório. Antes de ativá-la, validar uma execução recorrente e a exibição dos dados novos no painel.
+Na avaliação inicial, a conta Muse informou que ainda não dispunha de conexão de escrita com o repositório. O GitHub Pages continua publicado pela rotina em GitHub Actions. A integração exige um canal de entrada para o JSON, validação do histórico por turno e autorização de escrita limitada ao repositório. Antes de ativá-la, validar uma execução recorrente e a exibição dos dados novos no painel.
 
 ### Publicação de dados do Muse
 
@@ -103,3 +103,5 @@ Em 16/12/2026, a [execução 49813960181](https://github.com/Max-Augusto/cotacao
 ### Atualização do painel
 
 O painel público exibe as cotações publicadas. O botão **Cotar agora** abre o workflow no GitHub para iniciar uma coleta com **Run workflow** usando uma conta autorizada. O GitHub Actions faz quatro coletas por dia no fuso de Brasília. Para publicar apenas mudanças de interface, há uma opção de renderizar o histórico existente no workflow. As importações do Muse continuam compatíveis com os turnos que ele já envia.
+
+O atalho **Cotar agora** foi validado na [publicação 49886913780](https://github.com/Max-Augusto/cotacao-santiago/actions/runs/49886913780).
