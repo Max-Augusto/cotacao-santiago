@@ -7,21 +7,14 @@
 <title>Confins → Santiago · Cotações</title>
 <style>
 :root{color-scheme:light;--paper:#f8f7fb;--ink:#171530;--muted:#605e74;--dark:#21164a;--violet:#5c36cc;--line:#e4e0ee;--lav:#ede6ff}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif} main{width:min(100% - 32px,760px);margin:25px auto 48px}header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:start;margin-bottom:18px}h1,h2,p{margin:0}h1{font-size:clamp(25px,6vw,36px);letter-spacing:-.045em;line-height:1.12}h2{font-size:17px;line-height:1.25;letter-spacing:-.02em}.muted,small{color:var(--muted)}small{display:block}.badge{background:var(--lav);color:#4b2ba9;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:700}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border:1px solid var(--line);background:white;padding:4px;border-radius:14px;margin-bottom:18px}button{font:inherit}nav button{border:0;border-radius:10px;background:white;color:var(--muted);padding:11px 4px;font-weight:650;cursor:pointer}nav button[aria-selected=true]{background:var(--dark);color:white}section[hidden]{display:none}.hero{background:var(--dark);color:white;border-radius:18px;padding:18px;margin-bottom:14px}.hero .muted{color:#d9cff9}.big{display:block;font-size:clamp(31px,9vw,49px);font-weight:800;letter-spacing:-.06em;line-height:1.15;margin:4px 0 7px}.list{display:grid;gap:9px}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:14px}.row{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center}.initial{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:17px;font-weight:800}.value{text-align:right}.money{font-size:20px;letter-spacing:-.035em;font-weight:800;white-space:nowrap}.between{justify-content:space-between;display:flex;gap:8px;align-items:start}.section-label{margin:0 0 8px}.note{margin:12px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.grid .money{white-space:normal}.chart-card{margin-bottom:12px}.chart{display:block;width:100%;height:auto;overflow:visible}.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0;font-size:12px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}.track{position:relative;height:18px;margin:4px 6px 8px;isolation:isolate}.track::before{position:absolute;inset:8px 0 auto;height:2px;background:var(--line);content:""}.point{position:absolute;top:4px;transform:translateX(-50%);width:10px;height:10px;border:2px solid var(--violet);border-radius:50%;background:#fff}.point.current{background:var(--violet);width:8px;height:8px;top:5px}.unit{display:flex;gap:8px;align-items:center;margin:10px 0}.unit input{width:86px;padding:6px;border:1px solid var(--line);border-radius:7px;font:inherit}.bar{display:flex;height:12px;background:#f3f0f8;border-radius:4px;overflow:hidden;margin:4px 0 12px}.miles-segment{background:var(--violet)}.cash-segment{background:#aacfae}details{margin-top:12px}a{color:#4827aa}.offer-link{display:inline-flex;align-items:center;gap:6px;margin-top:9px;padding:10px 14px;min-height:44px;border:1.5px solid var(--violet);border-radius:11px;color:var(--violet);font-weight:750;text-decoration:none;background:white}.offer-link:hover,.offer-link:focus-visible{background:var(--lav)}.total{display:block;margin-top:3px;font-size:12.5px;font-weight:650;color:var(--ink);white-space:normal}@media(max-width:480px){.row{grid-template-columns:36px 1fr}.value{grid-column:2;text-align:left}.money{font-size:19px}}.link-note{display:block;margin-top:6px;font-size:12px;color:var(--muted);max-width:46ch}.hero .link-note{color:#d9cff9}.schedule{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:white;border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:14px}.schedule .timer{font-weight:750;font-variant-numeric:tabular-nums}.quote-now{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:11px;background:var(--violet);color:white;font-weight:750;text-decoration:none}.quote-now:hover,.quote-now:focus-visible{background:var(--dark)}.schedule small{margin-top:4px;max-width:52ch}footer{margin-top:18px;color:var(--muted);font-size:12px}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif} main{width:min(100% - 32px,760px);margin:25px auto 48px}header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:start;margin-bottom:18px}h1,h2,p{margin:0}h1{font-size:clamp(25px,6vw,36px);letter-spacing:-.045em;line-height:1.12}h2{font-size:17px;line-height:1.25;letter-spacing:-.02em}.muted,small{color:var(--muted)}small{display:block}.badge{background:var(--lav);color:#4b2ba9;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:700}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border:1px solid var(--line);background:white;padding:4px;border-radius:14px;margin-bottom:18px}button{font:inherit}nav button{border:0;border-radius:10px;background:white;color:var(--muted);padding:11px 4px;font-weight:650;cursor:pointer}nav button[aria-selected=true]{background:var(--dark);color:white}section[hidden]{display:none}.hero{background:var(--dark);color:white;border-radius:18px;padding:18px;margin-bottom:14px}.hero .muted{color:#d9cff9}.big{display:block;font-size:clamp(31px,9vw,49px);font-weight:800;letter-spacing:-.06em;line-height:1.15;margin:4px 0 7px}.list{display:grid;gap:9px}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:14px}.row{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center}.initial{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:17px;font-weight:800}.value{text-align:right}.money{font-size:20px;letter-spacing:-.035em;font-weight:800;white-space:nowrap}.between{justify-content:space-between;display:flex;gap:8px;align-items:start}.section-label{margin:0 0 8px}.note{margin:12px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.grid .money{white-space:normal}.chart-card{margin-bottom:12px}.chart{display:block;width:100%;height:auto;overflow:visible}.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0;font-size:12px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}.track{position:relative;height:18px;margin:4px 6px 8px;isolation:isolate}.track::before{position:absolute;inset:8px 0 auto;height:2px;background:var(--line);content:""}.point{position:absolute;top:4px;transform:translateX(-50%);width:10px;height:10px;border:2px solid var(--violet);border-radius:50%;background:#fff}.point.current{background:var(--violet);width:8px;height:8px;top:5px}.unit{display:flex;gap:8px;align-items:center;margin:10px 0}.unit input{width:86px;padding:6px;border:1px solid var(--line);border-radius:7px;font:inherit}.bar{display:flex;height:12px;background:#f3f0f8;border-radius:4px;overflow:hidden;margin:4px 0 12px}.miles-segment{background:var(--violet)}.cash-segment{background:#aacfae}details{margin-top:12px}a{color:#4827aa}.offer-link{display:inline-flex;align-items:center;gap:6px;margin-top:9px;padding:10px 14px;min-height:44px;border:1.5px solid var(--violet);border-radius:11px;color:var(--violet);font-weight:750;text-decoration:none;background:white}.offer-link:hover,.offer-link:focus-visible{background:var(--lav)}.total{display:block;margin-top:3px;font-size:12.5px;font-weight:650;color:var(--ink);white-space:normal}@media(max-width:480px){.row{grid-template-columns:36px 1fr}.value{grid-column:2;text-align:left}.money{font-size:19px}}.link-note{display:block;margin-top:6px;font-size:12px;color:var(--muted);max-width:46ch}.hero .link-note{color:#d9cff9}.schedule{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:white;border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:14px}.schedule .timer{font-weight:750;font-variant-numeric:tabular-nums}.schedule small{margin-top:4px;max-width:52ch}footer{margin-top:18px;color:var(--muted);font-size:12px}
 
-.hero{display:grid;justify-items:start;text-align:left;gap:2px}.hero .offer-link{margin-top:8px;background:transparent;color:white;border-color:#c7b5f1}.hero .offer-link:hover{background:#473765}.offer-link{padding:0;border:0;min-height:32px;margin-top:4px;border-radius:3px;background:transparent;font-weight:650}.schedule{padding:8px 0 12px;border:0;background:transparent;margin-bottom:5px}.quote-now{border:0;cursor:pointer}.quote-now:disabled{opacity:.6;cursor:wait}.quote-status{margin:0 0 12px;color:var(--muted)}dialog{width:min(420px,calc(100% - 30px));border:1px solid var(--line);border-radius:14px;padding:18px;color:var(--ink)}.session-end{border:0;background:none;color:var(--muted);cursor:pointer}.hero .offer-link{border:1px solid #c7b5f1;padding:7px 11px;border-radius:8px}dialog::backdrop{background:#241b3f80}dialog form{display:grid;gap:9px}dialog input{width:100%;padding:9px;border:1px solid var(--line);border-radius:7px;font:inherit}.quote-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}.quote-actions button:not(.quote-now){border:0;background:none;cursor:pointer}
+.hero{display:grid;justify-items:start;text-align:left;gap:2px}.hero .offer-link{margin-top:8px;background:transparent;color:white;border-color:#c7b5f1}.hero .offer-link:hover{background:#473765}.offer-link{padding:0;border:0;min-height:32px;margin-top:4px;border-radius:3px;background:transparent;font-weight:650}.schedule{padding:8px 0 12px;border:0;background:transparent;margin-bottom:5px}.hero .offer-link{border:1px solid #c7b5f1;padding:7px 11px;border-radius:8px}
 </style>
 </head>
 <body><main>
 <header><div><h1>Confins → Santiago</h1><p class="muted">16–26 jul 2027 · ida e volta · 6 viajantes</p></div><span class="badge" id="status">Última cotação</span></header>
-<div class="schedule"><small>Coletas às 6h e às 18h · horário de Brasília</small><button class="quote-now" type="button" id="quote-now">Cotar agora</button><button class="session-end" id="quote-end" type="button" hidden>Sair da sessão</button></div>
-<p class="quote-status" id="quote-status" role="status" hidden></p>
-<dialog id="quote-dialog" aria-labelledby="quote-title"><form id="quote-form">
-<h2 id="quote-title">Cotar agora</h2><label for="quote-token">Token do GitHub</label>
-<input id="quote-token" type="password" autocomplete="off" required aria-describedby="quote-help" />
-<small id="quote-help">Use um token restrito a cotacao-santiago com permissão de escrita em Actions. Autorize uma vez por aba. O token fica apenas na memória até você sair ou recarregar.</small>
-<div class="quote-actions"><button type="button" id="quote-cancel">Cancelar</button><button class="quote-now" type="submit">Iniciar cotação</button></div>
-</form></dialog>
+<p class="muted schedule">Coletas às 0h, 6h, 12h e 18h · horário de Brasília</p>
 <nav aria-label="Visões do dashboard" role="tablist">
 <button id="tab-precos" role="tab" aria-controls="precos" aria-selected="true">Preços</button>
 <button id="tab-milhas" role="tab" aria-controls="milhas" aria-selected="false">Milhas</button>
@@ -138,79 +131,6 @@ renderQuotes();
 const tabs=[...document.querySelectorAll('[role=tab]')];
 function openTab(button){for(const t of tabs){const active=t===button;t.setAttribute('aria-selected',active);t.tabIndex=active?0:-1;document.getElementById(t.getAttribute('aria-controls')).hidden=!active}}
 openTab(tabs[0]);
-const quoteButton=document.getElementById('quote-now');
-const quoteDialog=document.getElementById('quote-dialog');
-const quoteToken=document.getElementById('quote-token');
-const quoteStatus=document.getElementById('quote-status');
-const quoteEnd=document.getElementById('quote-end');
-const repoApi='https://api.github.com/repos/Max-Augusto/cotacao-santiago/actions/';
-const workflowApi=repoApi+'workflows/cotacao.yml/';
-const apiHeaders={Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2026-03-10'};
-let tabToken='';
-function endQuoteSession(){tabToken='';quoteEnd.hidden=true}
-quoteEnd.addEventListener('click',()=>{endQuoteSession();updateQuoteStatus('Sessão de cotação encerrada.')});
-quoteButton.addEventListener('click',()=>tabToken?requestQuote():quoteDialog.showModal());
-document.getElementById('quote-cancel').addEventListener('click',()=>quoteDialog.close());
-quoteDialog.addEventListener('close',()=>{quoteToken.value=''});
-quoteToken.addEventListener('input',()=>quoteToken.setCustomValidity(''));
-function updateQuoteStatus(message){quoteStatus.hidden=false;quoteStatus.textContent=message}
-const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function getRun(id,marker){
- const route=id?repoApi+'runs/'+id:workflowApi+'runs?event=workflow_dispatch&per_page=20';
- const response=await fetch(route,{headers:apiHeaders,cache:'no-store',signal:AbortSignal.timeout(12000)});
- if(!response.ok)return null;
- const result=await response.json();
- return id?result:result.workflow_runs?.find(run=>run.display_title==='Cotação pelo painel · '+marker);
-}
-async function fetchPublishedQuotes(){
- const url=new URL(location.pathname,location.origin);
- url.searchParams.set('atualizar',Date.now());
- const page=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(12000)});
- if(!page.ok)return null;
- const data=new DOMParser().parseFromString(await page.text(),'text/html').getElementById('data');
- return JSON.parse(data?.textContent||'{}').runs;
-}
-async function followQuote(id,marker,previous){
- for(let attempt=0;attempt<80;attempt++){
-  await pause(15000);
-  const run=await getRun(id,marker).catch(()=>null);
-  if(!run)continue;
-  if(run.status!=='completed'){updateQuoteStatus(run.status==='queued'?'Cotação na fila…':'Buscando preços…');continue}
-  if(run.conclusion!=='success'){updateQuoteStatus('A coleta terminou com erro. Os preços anteriores continuam disponíveis.');return}
-  updateQuoteStatus('Coleta concluída. Aguardando os preços no painel…');
-  for(let retry=0;retry<8;retry++){
-   const next=await fetchPublishedQuotes().catch(()=>null);
-   if(Array.isArray(next)&&JSON.stringify(next)!==previous){
-    runs=next;renderQuotes();updateQuoteStatus('Painel atualizado.');return;
-   }
-   await pause(10000);
-  }
-  updateQuoteStatus('Coleta concluída. O painel ainda mostra a versão anterior.');return;
- }
- updateQuoteStatus('O GitHub ainda não confirmou a coleta. Aguarde antes de disparar outra.');
-}
-async function requestQuote(){
- const marker=crypto.randomUUID();
- quoteButton.disabled=quoteEnd.disabled=true;
- updateQuoteStatus('Enviando pedido de cotação…');
- try{
-  const response=await fetch(workflowApi+'dispatches',{method:'POST',redirect:'error',signal:AbortSignal.timeout(12000),headers:{...apiHeaders,'Content-Type':'application/json',Authorization:'Bearer '+tabToken},body:JSON.stringify({ref:'main',inputs:{fonte:'todas',painel_request:marker}})});
-  if(!response.ok){
-   if([401,403,404].includes(response.status)){endQuoteSession();updateQuoteStatus('O GitHub recusou o acesso. Confira a permissão de escrita em Actions.');return}
-   updateQuoteStatus('O GitHub não iniciou a cotação. Tente novamente mais tarde.');return;
-  }
-  const accepted=await response.json().catch(()=>({}));
-  updateQuoteStatus('Cotação solicitada. Acompanhando a execução…');
-  await followQuote(accepted.workflow_run_id,marker,JSON.stringify(runs));
- }catch{updateQuoteStatus('Não foi possível confirmar o disparo. Aguarde antes de tentar novamente.')}
- finally{quoteButton.disabled=quoteEnd.disabled=false}
-}
-document.getElementById('quote-form').addEventListener('submit',event=>{
- event.preventDefault();
- const token=quoteToken.value.trim();
- if(!token.startsWith('github_pat_')){quoteToken.setCustomValidity('Use um token fine-grained do GitHub.');quoteToken.reportValidity();return}
- tabToken=token;quoteToken.value='';quoteDialog.close();quoteEnd.hidden=false;requestQuote();
-});
 tabs.forEach((btn,i)=>{btn.addEventListener('click',()=>openTab(btn));btn.addEventListener('keydown',e=>{const offset=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;if(offset){e.preventDefault();const to=tabs[(i+offset+tabs.length)%tabs.length];openTab(to);to.focus()}})});
 </script>
 </body>
