@@ -13,7 +13,7 @@ devem ser quebradas ao continuar o trabalho.
   isso muda preço, disponibilidade e comparabilidade do histórico.
 - Moeda BRL. O painel compara o total para os seis quando a fonte confirma esse
   total e mostra a média por pessoa (total ÷ 6).
-- Coletas agendadas às 06h e às 18h, `America/Sao_Paulo`, até a data da ida.
+- Coletas do GitHub Actions agendadas às 00h, 06h, 12h e 18h, `America/Sao_Paulo`, até a data da ida.
   O GitHub Actions pode começar depois do horário agendado.
 - Fontes: Google Voos, MaxMilhas, Smiles, LATAM, Expedia, KAYAK, Vai de Promo
   e Skyscanner.
@@ -28,7 +28,7 @@ Para cada fonte e modalidade, registre e documente:
    (por exemplo, preço por pessoa × 6);
 3. se **inclui taxas**, se está **antes das taxas** ou se a fonte
    **não explicitou** as taxas no registro;
-4. data/hora e turno (`06` ou `18`) da coleta e o status da fonte.
+4. data/hora e turno (`00`, `06`, `12` ou `18`) da coleta e o status da fonte.
 
 Estimativas usam `confirmed: false` e ficam fora do ranking de preços
 confirmados. Nunca apresente preço por pessoa, preço de um trecho ou soma de
@@ -70,7 +70,7 @@ não carregue oferta antiga para o registro atual como se fosse nova.
 
 | Arquivo | Função |
 | --- | --- |
-| `.github/workflows/cotacao.yml` | Agenda 06h/18h, execução manual por fonte, coleta, commit do histórico/HTML e publicação no GitHub Pages. |
+| `.github/workflows/cotacao.yml` | Agenda 00h/06h/12h/18h, execução manual por fonte, coleta, commit do histórico/HTML e publicação no GitHub Pages. |
 | `atualizar_painel.py` | Coletores por fonte, diagnóstico por etapa, histórico por turno e renderização do painel. |
 | `cotar.py` | Google Voos via SerpApi (trechos separados e ida e volta). |
 | `painel-historico.jsonl` | Um registro por turno de coleta, com status por fonte e ofertas. Preserve os registros antigos. |
@@ -88,3 +88,5 @@ não carregue oferta antiga para o registro atual como se fosse nova.
   fonte/modalidade/escopo/taxas e as pendências restantes.
 - Se algo não foi verificado, escreva isso explicitamente no README em vez de
   presumir sucesso.
+
+O botão **Cotar agora** abre o workflow no GitHub. A coleta manual usa **Run workflow** na conta autorizada. O painel público não recebe credenciais. Preserve a compatibilidade com os turnos que o Muse já envia.
