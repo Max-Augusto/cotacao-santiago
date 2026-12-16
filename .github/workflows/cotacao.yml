@@ -34,9 +34,31 @@ jobs:
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Atualiza dashboard de cotações'
             git push origin HEAD
           fi
-      - name: Disponibilizar dashboard visual privado
+      - name: Disponibilizar cópia do dashboard
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dashboard-santiago
           path: index.html
           retention-days: 14
+      - name: Preparar arquivos públicos
+        run: |
+          mkdir -p _site
+          cp index.html _site/index.html
+      - name: Empacotar para GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  publicar:
+    needs: cotar
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publicar dashboard
+        id: deploy
+        uses: actions/deploy-pages@v4
