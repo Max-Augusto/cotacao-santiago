@@ -28,7 +28,7 @@ Mesmo com essa liberdade de busca, continua proibido comprar, reservar, bloquear
 
 ## Agendamentos
 
-Recrie duas tarefas diárias às 06h e 18h, America/Sao_Paulo, até 15/07/2027 inclusive. Em cada turno:
+Recrie quatro tarefas diárias às 00h, 06h, 12h e 18h, America/Sao_Paulo, até 15/07/2027 inclusive. Em cada turno:
 
 1. Faça uma coleta nova nas oito fontes.
 2. Entregue relatório e JSON neste chat.
@@ -40,7 +40,7 @@ Recrie duas tarefas diárias às 06h e 18h, America/Sao_Paulo, até 15/07/2027 i
 Formato do JSON:
 
 - `date`: `YYYY-MM-DD`
-- `slot`: `"06"` ou `"18"`
+- `slot`: `"00"`, `"06"`, `"12"` ou `"18"` (turno de seis horas da coleta)
 - `time`: ISO 8601 com offset
 - `trip`: origin `CNF`, destination `SCL`, outbound `2027-07-16`, inbound `2027-07-26`, passengers `6`, currency `BRL`
 - `status`: as oito fontes com `quoted|unavailable|login|verification`
@@ -74,7 +74,7 @@ Fontes: Google Voos, MaxMilhas, Smiles, LATAM, Expedia, KAYAK, Vai de Promo e Sk
 
 ## Agendamentos
 
-- `cotacao-cnf-scl-06h` e `cotacao-cnf-scl-18h`, diariamente às 06h e 18h America/Sao_Paulo, até 15/07/2027 inclusive.
+- `cotacao-cnf-scl-00h`, `cotacao-cnf-scl-06h`, `cotacao-cnf-scl-12h` e `cotacao-cnf-scl-18h`, diariamente às 00h, 06h, 12h e 18h America/Sao_Paulo, até 15/07/2027 inclusive.
 - Cada turno faz coleta nova, entrega relatório e JSON no chat e publica no painel pelo workflow restrito.
 - Nos turnos agendados: sem login, sem ler e-mail e sem usar códigos. Login/CAPTCHA interrompe apenas aquela fonte/modalidade.
 
@@ -122,4 +122,4 @@ O patch ainda não foi publicado porque a credencial atual só tinha Actions. Ma
 
 ## Permissão de rede
 
-Existe permissão durável ampla para `github.com` e `**.github.com`. Max decidiu mantê-la por enquanto para as tarefas das 06h/18h não travarem. Isso não amplia a autorização de uso: credencial e helper continuam restritos somente a `Max-Augusto/cotacao-santiago/cotacao.yml`.
+Existe permissão durável ampla para `github.com` e `**.github.com`. Max decidiu mantê-la por enquanto para as tarefas das 00h/06h/12h/18h não travarem. Isso não amplia a autorização de uso: credencial e helper continuam restritos somente a `Max-Augusto/cotacao-santiago/cotacao.yml`.

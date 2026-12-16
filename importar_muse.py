@@ -80,7 +80,7 @@ def normalize(data, now):
     when = when.astimezone(TZ)
     if (when.date().isoformat() != data["date"] or data["date"] >= "2027-07-16"
             or not now - timedelta(hours=12) <= when <= now + timedelta(minutes=5)
-            or data["slot"] != ("06" if when.hour < 12 else "18")):
+            or data["slot"] != f"{when.hour // 6 * 6:02d}"):
         raise ValueError("data ou turno inválido")
     if data["trip"] != {"origin": "CNF", "destination": "SCL", "outbound": "2027-07-16",
                         "inbound": "2027-07-26", "passengers": 6, "currency": "BRL"}:
