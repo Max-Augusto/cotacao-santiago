@@ -5,6 +5,10 @@ on:
       timezone: America/Sao_Paulo
   workflow_dispatch:
     inputs:
+      muse_json:
+        description: 'JSON público de cotações do Muse (opcional)'
+        required: false
+        type: string
       fonte:
         description: 'todas = coleta completa e publicação; uma fonte = só diagnóstico nos logs, sem alterar histórico nem publicar'
         required: true
@@ -30,20 +34,30 @@ concurrency:
 
 jobs:
   cotar:
+    if: ${{ !inputs.muse_json || github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Reaproveitar navegador de consulta
+        if: ${{ !inputs.muse_json }}
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-1.58.0-chromium
       - name: Instalar navegador de consulta
+        if: ${{ !inputs.muse_json }}
         run: |
           python3 -m pip install playwright==1.58.0
           python3 -m playwright install --with-deps chromium
+      - name: Importar cotação do Muse e gerar painel
+        if: ${{ inputs.muse_json }}
+        run: |
+          set -o pipefail
+          python3 -c 'import json, os; print(json.load(open(os.environ["GITHUB_EVENT_PATH"]))["inputs"]["muse_json"])' | python3 importar_muse.py
+          python3 atualizar_painel.py --render-only
       - name: Consultar fontes e gerar dashboard
+        if: ${{ !inputs.muse_json }}
         run: |
           set -o pipefail
           if [ "$FONTE" = "todas" ]; then
@@ -61,34 +75,35 @@ jobs:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           FONTE: ${{ inputs.fonte || 'todas' }}
       - name: Registrar dashboard e histórico
-        if: ${{ github.event_name == 'schedule' || inputs.fonte == 'todas' || inputs.fonte == '' }}
+        if: ${{ github.event_name == 'schedule' || inputs.fonte == 'todas' || inputs.fonte == '' || inputs.muse_json }}
         run: |
           git add index.html
           if [ -f painel-historico.jsonl ]; then git add painel-historico.jsonl; fi
+          if [ -f muse-historico.jsonl ]; then git add muse-historico.jsonl; fi
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Atualiza dashboard de cotações'
             git push origin HEAD
           fi
       - name: Disponibilizar cópia do dashboard
-        if: ${{ github.event_name == 'schedule' || inputs.fonte == 'todas' || inputs.fonte == '' }}
+        if: ${{ github.event_name == 'schedule' || inputs.fonte == 'todas' || inputs.fonte == '' || inputs.muse_json }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dashboard-santiago
           path: index.html
           retention-days: 14
       - name: Preparar arquivos públicos
-        if: ${{ github.event_name == 'schedule' || inputs.fonte == 'todas' || inputs.fonte == '' }}
+        if: ${{ github.event_name == 'schedule' || inputs.fonte == 'todas' || inputs.fonte == '' || inputs.muse_json }}
         run: |
           mkdir -p _site
           cp index.html _site/index.html
       - name: Empacotar para GitHub Pages
-        if: ${{ github.event_name == 'schedule' || inputs.fonte == 'todas' || inputs.fonte == '' }}
+        if: ${{ github.event_name == 'schedule' || inputs.fonte == 'todas' || inputs.fonte == '' || inputs.muse_json }}
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 
   publicar:
-    if: ${{ github.event_name == 'schedule' || inputs.fonte == 'todas' || inputs.fonte == '' }}
+    if: ${{ github.event_name == 'schedule' || inputs.fonte == 'todas' || inputs.fonte == '' || inputs.muse_json }}
     needs: cotar
     runs-on: ubuntu-24.04
     permissions:
