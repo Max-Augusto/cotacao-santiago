@@ -30,19 +30,25 @@ const sources={
  'Google Voos':{color:'#5c36cc',tint:'#ede6ff',letter:'G'},
  'MaxMilhas':{color:'#087c62',tint:'#ddf6ed',letter:'M'},
  'Smiles':{color:'#a64416',tint:'#ffebdd',letter:'S'},
- 'LATAM':{color:'#af3464',tint:'#fbe6ef',letter:'L'}
+ 'LATAM':{color:'#af3464',tint:'#fbe6ef',letter:'L'},
+ 'Expedia':{color:'#0b3d91',tint:'#e3ecfb',letter:'E'},
+ 'KAYAK':{color:'#c2410c',tint:'#ffeadb',letter:'K'},
+ 'Vai de Promo':{color:'#047857',tint:'#dcf5ea',letter:'V'},
+ 'Skyscanner':{color:'#0369a1',tint:'#e0f2fe',letter:'S'}
 };
 const money=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n/100);
 const number=n=>Math.round(n).toLocaleString('pt-BR');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=s=>s?s.slice(0,10).split('-').reverse().join('/'):'';
-const observed=(r,q)=>({...q,date:r.date,time:r.time});
+const dateTime=q=>date(q?.date)+(q?.time?' '+q.time.slice(11,16):'');
+const runKey=r=>r?r.date+'-'+(r.slot||'06'):'';
+const observed=(r,q)=>({...q,date:r.date,time:r.time,run:runKey(r)});
 const offers=runs.flatMap(r=>r.offers.map(q=>observed(r,q)));
 const current=runs.at(-1);
 const cash=offers.filter(q=>q.mode==='cash' && q.confirmed);
 const latest=(src,mode)=>offers.filter(q=>q.source===src&&q.mode===mode).at(-1);
 const latestCash=Object.keys(sources).map(s=>cash.filter(q=>q.source===s).at(-1)).filter(Boolean);
-function daily(q){return q?.date===current?.date && current?.offers.some(x=>x.source===q.source&&x.mode===q.mode&&x.confirmed===q.confirmed)}
+function daily(q){return q?.run===runKey(current)}
 function sourceStatus(s){return current?.status?.[s]||'Sem cotação automática registrada.'}
 const safeLink=u=>typeof u==='string'&&u.startsWith('https://')?u:'';
 function offerLink(q){const u=safeLink(q?.url);return u?' · <a href="'+esc(u)+'" target="_blank" rel="noreferrer">Ver fonte</a>':''}
@@ -52,12 +58,12 @@ function cashHtml(){
  return '<div class="hero"><span class="muted">Menor preço por pessoa</span><strong class="big">'+(best?money(best.cash/6):'Sem cotação atual')+'</strong><span class="muted">'+(best?esc(best.source)+' · '+money(best.cash)+' para os seis':'Os resultados aparecem depois da primeira consulta válida.')+'</span></div>'
  +'<p class="muted section-label">Em dinheiro · média por pessoa</p><div class="list">'+Object.keys(sources).sort((a,b)=>(latestCash.find(q=>q.source===a)?.cash??Infinity)-(latestCash.find(q=>q.source===b)?.cash??Infinity)).map(s=>{
  const q=latestCash.find(q=>q.source===s), estimate=latest(s,'cash'), shown=q||estimate, style=sources[s];
- return '<article class="card row"><span class="initial" style="background:'+style.tint+';color:'+style.color+'">'+style.letter+'</span><div><strong>'+s+'</strong><small>'+esc(q?(daily(q)?date(q.date):'Último válido · '+date(q.date)):(estimate?'Estimativa · '+date(estimate.date):sourceStatus(s)))+offerLink(shown)+'</small>'+(shown?.detail?'<small>'+esc(shown.detail)+'</small>':'')+'</div><div class="value"><div class="money">'+(shown?money(shown.cash/6):'—')+'</div><small>'+(q?'por pessoa':estimate?'estimado por pessoa':'sem preço')+'</small></div></article>';
+ return '<article class="card row"><span class="initial" style="background:'+style.tint+';color:'+style.color+'">'+style.letter+'</span><div><strong>'+s+'</strong><small>'+esc(q?(daily(q)?dateTime(q):'Último válido · '+dateTime(q)):(estimate?'Estimativa · '+dateTime(estimate):sourceStatus(s)))+offerLink(shown)+'</small>'+(shown?.detail?'<small>'+esc(shown.detail)+'</small>':'')+'</div><div class="value"><div class="money">'+(shown?money(shown.cash/6):'—')+'</div><small>'+(q?'por pessoa':estimate?'estimado por pessoa':'sem preço')+'</small></div></article>';
  }).join('')+'</div>';
 }
 function mileHtml(){
  const list=['Smiles','LATAM'].flatMap(source=>['mixed','miles'].map(mode=>[source,mode,latest(source,mode)]));
- return '<p class="muted section-label">Ida e volta por pessoa</p><div class="grid">'+list.map(([s,m,q])=>'<article class="card"><strong style="color:'+sources[s].color+'">'+s+'</strong><small>'+(m==='mixed'?'Milhas + dinheiro':'Só milhas')+'</small><div class="money">'+(q?number(q.miles/6)+' milhas':'—')+'</div><small>'+(q?(q.cash?'+ '+money(q.cash/6)+' em reais · ':'')+date(q.date)+(q.confirmed?'':' · antes das taxas'):esc(sourceStatus(s)))+offerLink(q)+'</small></article>').join('')+'</div>'
+ return '<p class="muted section-label">Ida e volta por pessoa</p><div class="grid">'+list.map(([s,m,q])=>'<article class="card"><strong style="color:'+sources[s].color+'">'+s+'</strong><small>'+(m==='mixed'?'Milhas + dinheiro':'Só milhas')+'</small><div class="money">'+(q?number(q.miles/6)+' milhas':'—')+'</div><small>'+(q?(q.cash?'+ '+money(q.cash/6)+' em reais · ':'')+dateTime(q)+(q.confirmed?'':' · antes das taxas'):esc(sourceStatus(s)))+offerLink(q)+'</small></article>').join('')+'</div>'
  +'<article class="card note"><h2>Custo equivalente por pessoa</h2><label class="unit">Valor atribuído ao milheiro <input id="milheiro" type="number" min="0" step="1" value="20" inputmode="decimal"> reais</label><div class="legend"><span><span class="dot" style="background:#5c36cc"></span>Valor das milhas</span><span><span class="dot" style="background:#aacfae"></span>Pagamento em reais</span></div><div id="bars"></div><small>R$ 20 é uma premissa editável, independente da cotação.</small></article>';
 }
 function renderBars(){
@@ -72,18 +78,18 @@ function renderBars(){
 }
 function chart(){
  if(!cash.length)return '<p class="muted note">A série começa assim que houver uma cotação em dinheiro confirmada.</p>';
- const dates=[...new Set(cash.map(x=>x.date))].sort(), values=cash.map(x=>x.cash/6);
+ const stamps=cash.map(x=>x.time||x.date+'T06:00').sort(), values=cash.map(x=>x.cash/6);
  const min=Math.floor(Math.min(...values)/10000)*10000,max=Math.max(min+20000,Math.ceil(Math.max(...values)/10000)*10000);
- const time=d=>Date.parse(d+'T00:00:00Z');
- const x=d=>74+(time(d)-time(dates[0]))/Math.max(1,time(dates.at(-1))-time(dates[0]))*490;
+ const stamp=q=>Date.parse(q.time||q.date+'T06:00');
+ const x=q=>74+(stamp(q)-Date.parse(stamps[0]))/Math.max(3600000,Date.parse(stamps.at(-1))-Date.parse(stamps[0]))*490;
  const y=n=>199-(n-min)/(max-min)*160;
- let svg='<svg class="chart" viewBox="0 0 600 238" role="img" aria-label="Preço diário por pessoa, separado por fonte">';
+ let svg='<svg class="chart" viewBox="0 0 600 238" role="img" aria-label="Preço por pessoa em cada coleta, separado por fonte">';
  for(let i=0;i<5;i++){const n=min+i*(max-min)/4;svg+='<path d="M74 '+y(n)+' H564" stroke="#e4e0ee"/><text x="68" y="'+(y(n)+4)+'" text-anchor="end" fill="#605e74" font-size="12">'+money(n).replace(/,00$/,'')+'</text>'}
  for(const s of Object.keys(sources)){
  const points=cash.filter(q=>q.source===s), color=sources[s].color;
- if(points.length)svg+='<polyline points="'+points.map(q=>x(q.date)+','+y(q.cash/6)).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="2"/>'+points.map(q=>'<circle cx="'+x(q.date)+'" cy="'+y(q.cash/6)+'" r="3" fill="'+color+'"><title>'+esc(s+' '+date(q.date)+' '+money(q.cash/6))+'</title></circle>').join('');
+ if(points.length)svg+='<polyline points="'+points.map(q=>x(q)+','+y(q.cash/6)).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="2"/>'+points.map(q=>'<circle cx="'+x(q)+'" cy="'+y(q.cash/6)+'" r="3" fill="'+color+'"><title>'+esc(s+' '+dateTime(q)+' '+money(q.cash/6))+'</title></circle>').join('');
  }
- return svg+'<text x="74" y="223" font-size="12" fill="#605e74">'+date(dates[0])+'</text>'+(dates.length>1?'<text x="564" y="223" text-anchor="end" font-size="12" fill="#605e74">'+date(dates.at(-1))+'</text>':'')+'</svg>';
+ return svg+'<text x="74" y="223" font-size="12" fill="#605e74">'+date(stamps[0])+'</text>'+(stamps.length>1?'<text x="564" y="223" text-anchor="end" font-size="12" fill="#605e74">'+date(stamps.at(-1))+'</text>':'')+'</svg>';
 }
 function minima(){
  if(!cash.length)return '<p class="muted note">Sem preços confirmados para comparar.</p>';
@@ -94,7 +100,7 @@ function minima(){
  return '<div class="note"><div class="between"><strong>'+s+'</strong><small>'+money(low/6)+(low===last?' · no mínimo':' → '+money(last/6)+' · +'+money((last-low)/6))+'</small></div><div class="track"><span class="point" style="left:'+left(low)+'%"></span><span class="point current" style="left:'+left(last)+'%"></span></div></div>';
  }).join('');
 }
-document.getElementById('status').textContent=current?'Consulta · '+date(current.date):'Aguardando primeira consulta';
+document.getElementById('status').textContent=current?'Consulta · '+dateTime(current):'Aguardando primeira consulta';
 document.getElementById('precos').innerHTML=cashHtml();
 document.getElementById('milhas').innerHTML=mileHtml();
 document.getElementById('milheiro').addEventListener('input',renderBars);renderBars();
