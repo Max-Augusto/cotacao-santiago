@@ -20,13 +20,41 @@ LATAM = (
     "&adt=5&chd=1&inf=0&trip=RT&cabin=Economy&redemption=false"
 )
 SMILES = "https://www.smiles.com.br/mfe/emissao-passagem/"
-SOURCES = ("Google Voos", "MaxMilhas", "Smiles", "LATAM")
+SOURCES = ("Google Voos", "MaxMilhas", "Smiles", "LATAM",
+           "Expedia", "KAYAK", "Vai de Promo", "Skyscanner")
 SOURCE_KEYS = {
     "google": "Google Voos",
     "maxmilhas": "MaxMilhas",
     "smiles": "Smiles",
     "latam": "LATAM",
+    "expedia": "Expedia",
+    "kayak": "KAYAK",
+    "vaidepromo": "Vai de Promo",
+    "skyscanner": "Skyscanner",
 }
+# Buscas públicas, sem login: cinco adultos + uma criança de 4 anos.
+EXPEDIA = (
+    "https://www.expedia.com.br/Flights-Search?trip=roundtrip"
+    "&leg1=from%3ACNF%2Cto%3ASCL%2Cdeparture%3A16%2F07%2F2027TANYT"
+    "%2CfromType%3AA%2CtoType%3AA"
+    "&leg2=from%3ASCL%2Cto%3ACNF%2Cdeparture%3A26%2F07%2F2027TANYT"
+    "%2CfromType%3AA%2CtoType%3AA"
+    "&passengers=children%3A1%2Cadults%3A5%2Cchildages%3A%5B4%5D"
+    "&options=cabinclass%3Aeconomy&mode=search"
+)
+KAYAK = ("https://www.kayak.com.br/voos/CNF-SCL/2027-07-16/2027-07-26"
+         "/5adults/children-4?sort=price_a")
+VAIDEPROMO = ("https://www.vaidepromo.com.br/passagens-aereas/pesquisa/"
+              "CNFSCL270716-SCLCNF270726/5/1/0/Y/")
+SKYSCANNER = ("https://www.skyscanner.com.br/transport/flights/cnf/scl/"
+              "270716/270726/?adultsv2=5&childrenv2=4&cabinclass=economy"
+              "&rtn=1&preferdirects=false")
+HUMAN_CHECK = re.compile(
+    r"captcha|verifica[cç][aã]o humana|verify (?:that )?you are (?:a )?(?:real user|human)|"
+    r"n[aã]o sou um rob[oô]|tr[aá]fego incomum|unusual traffic|acesso negado|"
+    r"access denied|press and hold|pressione e segure|perimeterx",
+    re.I,
+)
 NOW = ZoneInfo("America/Sao_Paulo")
 DIAGNOSTIC = False
 
@@ -45,7 +73,7 @@ def log_stage(source, variant, stage, result="inicio", error=None):
 
 
 def cents(value):
-    match = re.search(r"(?:R\$|BRL)\s*([0-9.]+,[0-9]{2})", value, re.I)
+    match = re.search(r"(?:R\$|BRL)\s*([0-9.]+(?:,[0-9]{2})?)", value, re.I)
     if not match:
         raise ValueError("Preço em BRL não identificado.")
     return int(Decimal(match[1].replace(".", "").replace(",", ".")) * 100)
@@ -293,13 +321,143 @@ async def smiles(browser):
     return [], f"A Smiles não apresentou preços verificáveis para ambos os trechos{suffix}."
 
 
+
+def _money_values(pattern, text):
+    values = []
+    for match in re.finditer(pattern, text, re.I):
+        try:
+            values.append(cents(match.group(0)))
+        except ValueError:
+            continue
+    return values
+
+
+def extract_aggregator_offer(source, text, url):
+    """Extrair só preço com escopo explícito; nunca adivinhar total.
+
+    Retorna (oferta_ou_None, etapa). Total confirmado exige texto de total
+    para o grupo; preço por pessoa vira estimativa (confirmed=False).
+    """
+    if HUMAN_CHECK.search(text):
+        return None, "verificacao-humana"
+    total_patterns = {
+        "Expedia": [
+            r"R\$\s*[0-9.]+,[0-9]{2}\s*(?:total|para\s+(?:os\s+)?6\s+(?:viajantes|passageiros))",
+            r"(?:total|para\s+(?:os\s+)?6\s+(?:viajantes|passageiros))[^R]{0,40}R\$\s*[0-9.]+,[0-9]{2}",
+        ],
+        "KAYAK": [
+            r"R\$\s*[0-9.]+(?:,[0-9]{2})?\s*total",
+            r"total[^R]{0,30}R\$\s*[0-9.]+(?:,[0-9]{2})?",
+        ],
+        "Vai de Promo": [
+            r"Pre[cç]o total\s*R\$\s*[0-9.]+,[0-9]{2}",
+        ],
+        "Skyscanner": [
+            r"(?:custo total|pre[cç]o total|total cost)\s*:?\s*R\$\s*[0-9.]+(?:,[0-9]{2})?",
+            r"R\$\s*[0-9.]+(?:,[0-9]{2})?\s*(?:custo total|pre[cç]o total|total)",
+        ],
+    }
+    totals = []
+    for pattern in total_patterns[source]:
+        totals.extend(_money_values(pattern, text))
+    if source == "Vai de Promo":
+        # Só confirma se a discriminação mostra os cinco adultos da busca.
+        if totals and re.search(r"Adultos\s*\(5x\)", text, re.I):
+            return quote(source, "cash", min(totals), url,
+                         "ida e volta no Pix · preço total exibido para seis"
+                         " · inclui taxa de embarque e taxa de serviço"
+                         " discriminadas na página"), "ler-preco-total"
+        totals = []
+    elif totals:
+        taxes = ("inclui impostos e taxas" if re.search(
+            r"inclui(?:m)?\s+(?:impostos|taxas)|pre[cç]os incluem taxas|"
+            r"prices include taxes", text, re.I)
+            else "taxas não explicitadas no registro")
+        return quote(source, "cash", min(totals), url,
+                     f"ida e volta · total exibido para seis · {taxes}"), "ler-preco-total"
+    per_person = _money_values(
+        r"R\$\s*[0-9.]+(?:,[0-9]{2})?\s*(?:por pessoa|por adulto|/pessoa)", text)
+    if per_person:
+        return quote(source, "cash", min(per_person) * 6, url,
+                     "ida e volta · preço por pessoa; total estimado para seis"
+                     " · taxas não explicitadas no registro",
+                     confirmed=False), "ler-preco-por-pessoa"
+    return None, "sem-preco-explicito"
+
+
+async def aggregator(browser, source, url):
+    """Coletor público de agregador/agência, com etapa registrada."""
+    page = await browser.new_page(locale="pt-BR", timezone_id="America/Sao_Paulo")
+    stage = "abrir-pagina"
+    try:
+        log_stage(source, "dinheiro-ida-e-volta", stage)
+        await page.goto(url, wait_until="domcontentloaded", timeout=45000)
+        stage = "aguardar-resultados"
+        log_stage(source, "dinheiro-ida-e-volta", stage)
+        # Espera preço ou verificação humana, sem registrar conteúdo da página.
+        try:
+            await page.wait_for_function(
+                """() => /R\\$\\s*[0-9.]+/.test(document.body?.innerText || '')
+                    || /captcha|verifica|rob[oô]|access denied|acesso negado/i
+                        .test(document.body?.innerText || '')""",
+                timeout=45000,
+            )
+        except Exception:
+            pass  # a leitura abaixo classifica a etapa pelo texto presente
+        stage = "ler-preco"
+        log_stage(source, "dinheiro-ida-e-volta", stage)
+        text = await page.locator("body").inner_text(timeout=10000)
+        offer, found_stage = extract_aggregator_offer(source, text, url)
+        if offer:
+            log_stage(source, "dinheiro-ida-e-volta", found_stage, "ok")
+            message = ("Cotado" if offer["confirmed"] else
+                       "Preço por pessoa, sem total confirmado para seis.")
+            return [offer], message
+        log_stage(source, "dinheiro-ida-e-volta", found_stage, "sem-oferta")
+        if found_stage == "verificacao-humana":
+            return [], f"A {source} exibiu verificação humana; preço não coletado."
+        return [], f"A {source} não mostrou total para seis nem preço por pessoa verificável."
+    except Exception as error:
+        log_stage(source, "dinheiro-ida-e-volta", stage, "falha", error)
+        return [], f"A {source} não retornou preço verificável (etapa: {stage})."
+    finally:
+        await page.close()
+
+
+async def expedia(browser):
+    return await aggregator(browser, "Expedia", EXPEDIA)
+
+
+async def kayak(browser):
+    return await aggregator(browser, "KAYAK", KAYAK)
+
+
+async def vaidepromo(browser):
+    return await aggregator(browser, "Vai de Promo", VAIDEPROMO)
+
+
+async def skyscanner(browser):
+    return await aggregator(browser, "Skyscanner", SKYSCANNER)
+
+
 async def outside_google():
     from playwright.async_api import async_playwright
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch()
         try:
-            return await asyncio.gather(maxmilhas(browser), smiles(browser), latam(browser),
-                                        return_exceptions=True)
+            collectors = (maxmilhas, smiles, latam, expedia, kayak,
+                          vaidepromo, skyscanner)
+            # No máximo três páginas por vez: sete sites simultâneos no mesmo
+            # runner aumentam timeout e bloqueio sem acelerar o total.
+            semaphore = asyncio.Semaphore(3)
+
+            async def limited(collector):
+                async with semaphore:
+                    return await collector(browser)
+
+            return await asyncio.gather(
+                *(limited(collector) for collector in collectors),
+                return_exceptions=True)
         finally:
             await browser.close()
 
@@ -308,7 +466,9 @@ async def run_source(key):
     if key == "google":
         return await google()
     from playwright.async_api import async_playwright
-    collectors = {"maxmilhas": maxmilhas, "smiles": smiles, "latam": latam}
+    collectors = {"maxmilhas": maxmilhas, "smiles": smiles, "latam": latam,
+                  "expedia": expedia, "kayak": kayak,
+                  "vaidepromo": vaidepromo, "skyscanner": skyscanner}
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch()
         try:
@@ -362,19 +522,24 @@ async def main(render_only=False, source="todas", diagnostic_mode=False):
     if not render_only and today < OUTBOUND:
         google_result, website_results = await asyncio.gather(google(), outside_google(), return_exceptions=True)
         if isinstance(website_results, Exception):
-            website_results = [website_results] * 3
+            website_results = [website_results] * (len(SOURCES) - 1)
         status, offers = {}, []
-        previous = next((r for r in runs if r["date"] == today), None)
         for source, result in zip(SOURCES, [google_result, *website_results], strict=True):
             fresh, message = result if not isinstance(result, Exception) else ([], "Falha de consulta.")
-            if previous and not fresh:
-                saved = [q for q in previous["offers"] if q["source"] == source]
-                offers.extend(saved)
+            # Sem carregar oferta antiga: o painel já mostra o último válido
+            # com a data dele, e o status deste turno fica fiel à coleta.
             offers.extend(fresh)
             status[source] = message
             print(f"{source}: {message}")
-        runs = [r for r in runs if r["date"] != today]
-        runs.append(dict(date=today, time=now.isoformat(timespec="minutes"), status=status, offers=offers))
+        # Duas coletas por dia (6h e 18h): cada turno é um registro próprio.
+        # Uma repetição no mesmo turno substitui o registro daquele turno.
+        slot = "06" if now.hour < 12 else "18"
+        runs = [r for r in runs
+                if not (r["date"] == today and r.get("slot", "06") == slot)]
+        runs.append(dict(date=today, slot=slot,
+                         time=now.isoformat(timespec="minutes"),
+                         status=status, offers=offers))
+        runs.sort(key=lambda r: (r["date"], r.get("slot", "06")))
         temp = HISTORY.with_suffix(".tmp")
         temp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in runs), encoding="utf-8")
         temp.replace(HISTORY)
