@@ -255,7 +255,7 @@ if (!best) {
   }
   w.addSpacer();
   const foot = w.addStack();
-  txt(foot, "Atualizado · " + fmtTime(last.time), 11, GRAY, false);
+  txt(foot, "Atualizado · " + fmtTime(last.time) + " · v2", 11, GRAY, false);
   foot.addSpacer();
   txt(foot, "Ver painel ↗", 12, PURPLE, true);
 } else {
