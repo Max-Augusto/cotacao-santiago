@@ -227,7 +227,7 @@ if (!best) {
       txt(card, "—", 14, GRAY, false);
     }
   }
-  if (rawFamily === "extraLargePortrait" || rawFamily === "extraLarge") { // só gigante
+  if (rawFamily === "extraLargePortrait" || rawFamily === "extraLarge" || String(args.widgetParameter || "").toLowerCase().includes("gigante")) { // só gigante
     w.addSpacer(8);
     txt(w, "Menor preço diário por pessoa", 14, DARK, true);
     w.addSpacer(6);
