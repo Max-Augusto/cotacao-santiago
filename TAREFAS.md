@@ -4,6 +4,12 @@ Registro pedido por Max em 16/12/2026. Atualizar este arquivo a cada etapa: marc
 
 ## Em andamento
 
+- [ ] **Continuidade no Codex — estado em 16/12/2026 ~21:37** (Max vai continuar no Codex; Google Voos, Smiles e LATAM ainda não apareciam com horário atualizado no painel):
+  1. Coleta manual 20:58–21:01 em ~3 min, primeira publicação pelo workflow em andamento na janela do GitHub. Valores p/ seis: Skyscanner R$ 14.918 (link direto da oferta), KAYAK R$ 15.670, Expedia R$ 18.140, Vai de Promo R$ 19.893,53, MaxMilhas R$ 23.137,38, LATAM milhas (estimativa) 591.936 milhas + R$ 1.822,80 e LATAM misto (estimativa) 295.968 milhas + R$ 13.365,54. Google Voos e Smiles `unavailable` nessa primeira publicação.
+  2. Reverificação 21:05–21:19: Smiles confirmada 1.008.000 milhas + R$ 1.674,96 e Smiles & Money 504.000 milhas + R$ 10.734,96; LATAM proporções confirmadas iguais às de 20:51 (98.656 + R$ 303,80 até 49.328 + R$ 2.227,59 por pessoa); Google Voos exibe R$ 14.520 mas o itinerário aparece indisponível ao abrir — menor reservável R$ 20.831 p/ seis. Segunda publicação com `muse_json` das 21:19 (slot 18, oito fontes `quoted`) foi solicitada à janela do workflow e **ainda não estava confirmada às 21:37** — por isso Google/Smiles/LATAM podem não aparecer com horário atualizado no painel. **Pendência:** confirmar as execuções recentes do workflow `cotacao.yml`, republicar o JSON das 21:19 se necessário e verificar o painel.
+  3. Regras já gravadas nas coletas 00h/06h/12h/18h: abrir as oito fontes simultaneamente nas URLs parametrizadas prontas, orçamento por fonte (~90s + uma nova tentativa, teto ~3 min), LATAM com login salvo no cofre seguro + caixa "Usar milhas + dinheiro" marcada, registrando `mode=miles` a proporção de maior milhas e `mode=mixed` a de menor milhas.
+  4. Importador (`importar_muse.py::public_url`): verificado em 16/12/2026 ~21:37 que `sortby` (Skyscanner) e `gl` (Google Voos) **ainda não estão liberados** na lista de parâmetros permitidos (`hl`/`curr` já estão) — a correção foi preparada antes, mas a escrita foi negada na época. Pendência: liberar `sortby` e `gl` mantendo parâmetros de sessão fora.
+
 ## Concluído
 
 - [x] **Otimização de velocidade das coletas** (16/12/2026): coleta das 18h levou ~15 min; meta ~8 min com URLs parametrizadas prontas abertas simultaneamente sem preencher formulários, orçamento ~90s por fonte + uma nova tentativa (teto ~3 min por fonte lenta), captura mínima, publicação imediata ao fechar as oito e verificação sem bloquear o relatório.
