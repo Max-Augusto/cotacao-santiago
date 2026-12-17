@@ -61,7 +61,7 @@ for (const run of runs) {
   }
 }
 const cashOffers = Object.values(latest)
-  .filter(o => o.mode === "cash" && o.cash > 0)
+  .filter(o => o.mode === "cash" && o.cash > 0 && o.confirmed)
   .sort((a, b) => a.cash - b.cash);
 const best = cashOffers[0];
 const smiles = latest["Smiles|miles"];
@@ -71,7 +71,7 @@ const latam = latest["LATAM|miles"];
 const daily = {};
 for (const run of runs) {
   for (const o of run.offers || []) {
-    if (o.mode === "cash" && o.cash > 0) {
+    if (o.mode === "cash" && o.cash > 0 && o.confirmed) {
       const pp = o.cash / 600;
       if (!daily[run.date] || pp < daily[run.date]) daily[run.date] = pp;
     }
