@@ -160,15 +160,29 @@ if (!best) {
   const hp = txt(hero, brl(best.cash / 600), 36, Color.white(), true);
   hp.minimumScaleFactor = 0.6;
   const hrow2 = hero.addStack();
+  hrow2.centerAlignContent();
+  await addIcon(hrow2, best.source, 20);
   txt(hrow2, best.source, 14, Color.white(), true);
   hrow2.addSpacer();
   txt(hrow2, brl(best.cash / 100) + " p/ 6", 13, LILAC, false);
+  if (days.length >= 2) {
+    hero.addSpacer(6);
+    const diff = daily[days[days.length - 1]] - daily[days[days.length - 2]];
+    const chip = hero.addStack();
+    chip.backgroundColor = new Color("#FFFFFF", 0.14);
+    chip.cornerRadius = 10;
+    chip.setPadding(4, 10, 4, 10);
+    txt(chip, diff === 0 ? "Sem variação por pessoa vs. ontem"
+      : (diff < 0 ? "↓ " : "↑ ") + brl(Math.abs(diff)) + " por pessoa vs. ontem", 11, Color.white(), true);
+  }
   w.addSpacer(12);
   txt(w, "Menores preços por pessoa", 14, DARK, true);
   w.addSpacer(4);
   for (const o of cashOffers.slice(1, 4)) {
     const row = w.addStack();
-    txt(row, o.source + " · " + fmtTime(o.time), 13, DARK, true);
+    row.centerAlignContent();
+    await addIcon(row, o.source, 18);
+    txt(row, o.source + " · cotação · " + fmtTime(o.time), 13, DARK, true);
     row.addSpacer();
     txt(row, brl(o.cash / 600), 13, DARK, true);
     w.addSpacer(5);
@@ -182,7 +196,10 @@ if (!best) {
     card.backgroundColor = new Color("#F5F1FD");
     card.cornerRadius = 12;
     card.setPadding(8, 10, 8, 10);
-    txt(card, name + " · estimativa", 12, DARK, true);
+    const crow = card.addStack();
+    crow.centerAlignContent();
+    await addIcon(crow, name, 18);
+    txt(crow, name + " · estimativa", 12, DARK, true);
     if (o) {
       txt(card, num(o.miles / 6) + " milhas/pessoa", 13, DARK, true);
       txt(card, num(o.miles) + " p/6" + (o.cash ? " + " + brl(o.cash / 600) + "/pess." : ""), 11, GRAY, false);
