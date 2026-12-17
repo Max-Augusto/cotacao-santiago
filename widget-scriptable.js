@@ -231,8 +231,8 @@ if (!best) {
     w.addSpacer(8);
     txt(w, "Menor preço diário por pessoa", 14, DARK, true);
     w.addSpacer(6);
-    const img = w.addImage(chartImage(320, 62));
-    img.imageSize = new Size(320, 62);
+    const img = w.addImage(chartImage(320, 40));
+    img.imageSize = new Size(320, 40);
     if (days.length >= 2) {
       const drow = w.addStack();
       txt(drow, days[0].slice(8) + "/" + days[0].slice(5, 7), 11, GRAY, false);
