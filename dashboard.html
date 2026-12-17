@@ -228,7 +228,21 @@ function mileHtml(){
  +'<small class="note">Valores de compra no programa. Bônus e descontos dependem da campanha e da conta.</small></article>';
 }
 let historyMode='daily', historyDays=0, comparisonLayout='cards';
-const compared=new Set(cash.map(q=>q.source));
+const compared=new Set([...cash.map(q=>q.source),...redemptionSources]);
+const milesSeriesOf=(s,floor=-Infinity)=>offers.filter(q=>q.source===s&&q.mode==='miles'&&q.miles&&dayStamp(q)>=floor);
+function milesChart(s,floor){
+ const points=milesSeriesOf(s,floor);if(!points.length)return '<p class="muted note">Sem histórico em milhas no período.</p>';
+ const W=380,H=132,L=67,R=17,T=16,B=27,iw=W-L-R,ih=H-T-B;
+ const stamps=points.map(collectionStamp),t0=Math.min(...stamps),t1=Math.max(...stamps);
+ const vals=points.map(q=>q.miles/6),rawMin=Math.min(...vals),rawMax=Math.max(...vals),pad=Math.max(1000,(rawMax-rawMin)*.15);
+ const min=rawMin-pad,max=rawMax+pad;
+ const x=n=>L+(t1>t0?(n-t0)/(t1-t0):.5)*iw,y=n=>T+ih-(n-min)/(max-min)*ih;
+ let svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="group" aria-label="'+esc(s)+' · milhas por pessoa por coleta">';
+ for(const n of [rawMin,rawMax])svg+='<line x1="'+L+'" y1="'+y(n)+'" x2="'+(W-R)+'" y2="'+y(n)+'" stroke="#e4e0ee"/><text x="'+(L-6)+'" y="'+(y(n)+4)+'" text-anchor="end" fill="#605e74" font-size="12">'+number(n)+'</text>';
+ if(points.length>1)svg+='<polyline points="'+points.map(q=>x(collectionStamp(q)).toFixed(1)+','+y(q.miles/6).toFixed(1)).join(' ')+'" fill="none" stroke="'+sources[s].chartColor+'" stroke-width="2.8" stroke-linejoin="round"/>';
+ svg+=points.map(q=>{const label=s+' · '+dateTime(q)+' · '+number(q.miles/6)+' milhas por pessoa ('+number(q.miles)+' p/ 6)';return '<circle cx="'+x(collectionStamp(q)).toFixed(1)+'" cy="'+y(q.miles/6).toFixed(1)+'" r="4" fill="'+sources[s].chartColor+'" stroke="#fff" stroke-width="1.4" pointer-events="none"/><circle class="hit" tabindex="0" role="button" aria-label="'+esc(label)+'" data-tip="'+esc(label)+'" cx="'+x(collectionStamp(q)).toFixed(1)+'" cy="'+y(q.miles/6).toFixed(1)+'" r="11" fill="transparent"><title>'+esc(label)+'</title></circle>'}).join('');
+ return svg+'</svg>';
+}
 const dayStamp=q=>Date.parse(q.date+'T00:00:00Z');
 const collectionStamp=q=>Date.parse(q.time||q.date+'T06:00:00-03:00');
 const shortDate=n=>new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'UTC'}).format(n);
@@ -236,7 +250,7 @@ function historySeries(){
  const lastDay=current?dayStamp(current):0;
  const floor=historyDays?lastDay-(historyDays-1)*86400000:-Infinity;
  const inRange=cash.filter(q=>dayStamp(q)>=floor);
- if(historyMode==='compare')return [...compared].map(source=>({source,points:inRange.filter(q=>q.source===source),color:comparisonLayout==='overlay'?sources[source].overlayColor:sources[source].chartColor}));
+ if(historyMode==='compare')return [...compared].filter(source=>!redemptionSources.includes(source)).map(source=>({source,points:inRange.filter(q=>q.source===source),color:comparisonLayout==='overlay'?sources[source].overlayColor:sources[source].chartColor}));
  const byDay=new Map();
  for(const q of inRange)if(!byDay.has(q.date)||q.cash<byDay.get(q.date).cash)byDay.set(q.date,q);
  return [{source:'Menor preço do dia',points:[...byDay.values()],color:'#5c36cc'}];
@@ -286,14 +300,21 @@ function comparisonCards(){
  const floor=historyDays&&current?dayStamp(current)-(historyDays-1)*86400000:-Infinity;
  const reference=[{points:cash.filter(q=>dayStamp(q)>=floor)}];
  if(!series.length)return '<p class="muted note">Selecione pelo menos uma fonte.</p>';
- return '<p class="muted note">Mesma escala de preço e datas em todos os gráficos.</p><div class="comparison-grid">'
+ const milesCards=redemptionSources.filter(s=>compared.has(s)).map(s=>{
+  const points=milesSeriesOf(s,floor),last=points.at(-1);
+  return '<div class="comparison-card" style="--series:'+sources[s].chartColor+'"><div class="between"><h3>'+sourceInline(s)+'</h3>'
+   +(last?'<strong>'+number(last.miles/6)+' milhas</strong>':'')+'</div>'
+   +(last?'<small>por pessoa · '+number(last.miles)+' milhas p/ 6 · último no período</small>'+quoteTime(last):'')
+   +chartWrap(milesChart(s,floor))+'</div>';
+ }).join('');
+ return '<p class="muted note">Dinheiro: mesma escala de preço e datas. Smiles e LATAM: série própria em milhas por pessoa.</p><div class="comparison-grid">'
  +series.map(s=>{
   const last=s.points.at(-1);
   return '<div class="comparison-card" style="--series:'+s.color+'"><div class="between"><h3>'+sourceInline(s.source)+'</h3>'
    +(last?'<strong>'+money(last.cash/6)+'</strong>':'')+'</div>'
-   +(last?'<small>Último no período · '+dateTime(last)+'</small>':'')
+   +(last?'<small>por pessoa · último no período</small>'+quoteTime(last):'')
    +chartWrap(chart([s],reference,true))+'</div>';
- }).join('')+'</div>';
+ }).join('')+milesCards+'</div>';
 }
 function bindChartTips(){
  for(const wrap of document.querySelectorAll('.chart-wrap')){
@@ -316,18 +337,18 @@ function bindChartTips(){
 function minima(){
  if(!cash.length)return '<p class="muted note">Sem preços confirmados para comparar.</p>';
  const values=cash.map(q=>q.cash), floor=Math.min(...values), span=Math.max(1,Math.max(...values)-floor);
- return '<p class="muted">○ Mínimo &nbsp; ● Último · todos por pessoa</p>'+Object.keys(sources).map(s=>{
- const series=cash.filter(x=>x.source===s);
+ return '<p class="muted">○ Mínimo &nbsp; ● Último · dinheiro por pessoa; Smiles e LATAM em milhas</p>'+Object.keys(sources).map(s=>{
+ const series=redemptionSources.includes(s)?[]:cash.filter(x=>x.source===s);
  if(!series.length){
   const milesSeries=offers.filter(x=>x.source===s&&x.mode==='miles'&&x.miles);
   if(!milesSeries.length)return '<p class="note"><strong>'+sourceInline(s)+'</strong> · sem histórico</p>';
   const lowM=Math.min(...milesSeries.map(q=>q.miles)),lastM=milesSeries.at(-1);
-  return '<p class="note"><strong>'+sourceInline(s)+'</strong> · sem histórico em dinheiro — só milhas'
-   +'<small>Último: '+number(lastM.miles)+' milhas p/ 6 ('+number(lastM.miles/6)+' por pessoa) · '+dateTime(lastM)
-   +' · mínimo: '+number(lowM)+' milhas p/ 6 ('+number(lowM/6)+' por pessoa)'+(lowM===lastM.miles?' · no mínimo':'')+'</small></p>';
+  return '<div class="note"><div class="between"><strong>'+sourceInline(s)+'</strong>'+quoteTime(lastM)+'</div>'
+   +'<small>Histórico em milhas · último: '+number(lastM.miles)+' milhas p/ 6 ('+number(lastM.miles/6)+' por pessoa)'
+   +' · mínimo: '+number(lowM)+' milhas p/ 6 ('+number(lowM/6)+' por pessoa)'+(lowM===lastM.miles?' · no mínimo':'')+'</small></div>';
  }
  const low=Math.min(...series.map(q=>q.cash)),last=series.at(-1).cash,left=v=>100*(v-floor)/span;
- return '<div class="note"><div class="between"><strong>'+sourceInline(s)+'</strong><small>'+money(low/6)+(low===last?' · no mínimo':' → '+money(last/6)+' · +'+money((last-low)/6))+'</small></div><div class="track"><span class="point" style="left:'+left(low)+'%"></span><span class="point current" style="left:'+left(last)+'%"></span></div></div>';
+ return '<div class="note"><div class="between"><strong>'+sourceInline(s)+'</strong>'+quoteTime(series.at(-1))+'</div><small>'+money(low/6)+' por pessoa (mínimo)'+(low===last?' · no mínimo':' → '+money(last/6)+' · +'+money((last-low)/6))+'</small></div><div class="track"><span class="point" style="left:'+left(low)+'%"></span><span class="point current" style="left:'+left(last)+'%"></span></div></div>';
  }).join('');
 }
 function renderQuotes(){
@@ -348,7 +369,7 @@ function renderHistory(){
  const pane=document.getElementById('historico'), focused=document.activeElement?.id;
  const dailyMode=historyMode==='daily', days=historyDays;
  const button=(id,label,active,attr)=>'<button id="'+id+'" type="button" aria-pressed="'+active+'" '+attr+'>'+label+'</button>';
- const available=Object.keys(sources).filter(s=>cash.some(q=>q.source===s));
+ const available=Object.keys(sources).filter(s=>cash.some(q=>q.source===s)||redemptionSources.includes(s));
  const selected=historySeries()[0]?.points;
  const last=selected?.at(-1), previous=selected?.at(-2);
  const dayChange=last&&previous?Math.round(last.cash/6)-Math.round(previous.cash/6):null;
@@ -359,7 +380,7 @@ function renderHistory(){
  +'<div class="controls" role="group" aria-label="Período">'+[[0,'Todo o período'],[30,'30 dias'],[90,'90 dias']].map(([n,label])=>button('range-'+n,label,days===n,'data-range="'+n+'"')).join('')+'</div>'
  +(dailyMode?'':'<div class="controls" role="group" aria-label="Formato da comparação">'+button('compare-cards','Por fonte',comparisonLayout==='cards','data-layout="cards"')+button('compare-overlay','Sobrepor linhas',comparisonLayout==='overlay','data-layout="overlay"')+'</div>')
  +selectors+stats+(!dailyMode&&comparisonLayout==='cards'?comparisonCards():chartWrap(chart()))
- +'<small>Toque ou selecione um ponto para ver a fonte, a coleta e o valor.</small></article><article class="card"><h2>Último preço × mínimo histórico</h2>'+minima()+'</article>';
+ +'<small>Toque ou selecione um ponto para ver a fonte, a coleta e o valor.'+(!dailyMode&&comparisonLayout==='overlay'?' Smiles e LATAM ficam fora da sobreposição (série em milhas, na visão Por fonte).':'')+'</small></article><h2 class="section-label">Último × mínimo histórico</h2><article class="card">'+minima()+'</article>';
  pane.querySelectorAll('[data-mode]').forEach(el=>el.addEventListener('click',()=>{historyMode=el.dataset.mode;renderHistory()}));
  pane.querySelectorAll('[data-range]').forEach(el=>el.addEventListener('click',()=>{historyDays=Number(el.dataset.range);renderHistory()}));
  pane.querySelectorAll('[data-layout]').forEach(el=>el.addEventListener('click',()=>{comparisonLayout=el.dataset.layout;renderHistory()}));
