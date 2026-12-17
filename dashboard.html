@@ -51,6 +51,13 @@
 .hero .offer-link{width:auto;min-height:44px;padding:10px 16px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.1);color:#fff;box-shadow:none}
 .hero .offer-link:hover{background:rgba(255,255,255,.2);color:#fff;transform:none}
 @media(prefers-reduced-motion:reduce){.offer-link{transition:none}.offer-link:hover{transform:none}}
+
+/* Horário da cotação nos cartões (17/12/2026, pedido de Max) */
+.quote-time{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;margin-top:6px;padding:4px 9px;border-radius:999px;background:#ede6ff;color:#4b2ba9;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
+.quote-time.stale{background:#fff0e3;color:#85391c}
+.hero .quote-time{margin-top:7px;background:rgba(255,255,255,.14);color:#fff}
+.hero .quote-time.stale{background:#f59e0b;color:#21164a}
+.miles-block .quote-time{margin:2px 0 4px}
 </style>
 </head>
 <body><main>
@@ -116,9 +123,14 @@ function quoteChange(q){
 function quoteMeta(q){
  return (q.confirmed?'':'Estimativa · ')+(daily(q)?'':'Último válido · ')+dateTime(q)+' · '+taxLabel(q);
 }
+function quoteTime(q){
+ if(!q)return '';
+ const stale=!daily(q);
+ return '<span class="quote-time'+(stale?' stale':'')+'">'+(stale?'Último válido · ':'Cotação · ')+dateTime(q)+'</span>';
+}
 function milesBlock(q,title){
  if(!q)return '';
- return '<div class="miles-block"><div class="miles-tag">'+title+'</div>'
+ return '<div class="miles-block"><div class="miles-tag">'+title+'</div>'+quoteTime(q)
  +'<div class="miles-main">'+number(q.miles/6)+' milhas</div>'
  +'<small>'+money((q.cash||0)/6)+' em reais por pessoa · '+esc(quoteMeta(q))+'</small>'
  +'<small class="total">'+number(q.miles)+' milhas + '+money(q.cash||0)+' para os seis'+(q.confirmed?'':' (estimativa)')+'</small>'
@@ -138,19 +150,19 @@ function redemptionCard(s,compact){
  const shownCash=compact&&q&&(daily(q)||!redemption);
  const primary=compact?(miles||mixed):(miles?.url&&mixed?.url?(miles.run>=mixed.run?miles:mixed):(miles?.url?miles:mixed));
  return '<article class="card miles-card">'+sourceHead(s,!redemption&&!shownCash?sourceStatus(s):'')
- +(shownCash?'<div class="between"><small>'+esc(quoteMeta(q))+'</small>'+cashValue(q)+'</div>'+quoteChange(q)+offerLink(q):'')
+ +(shownCash?'<div class="between"><small>'+esc(quoteMeta(q))+'</small>'+cashValue(q)+'</div>'+quoteTime(q)+quoteChange(q)+offerLink(q):'')
  +redemption+offerLink(primary)+'</article>';
 }
 function cashHtml(){
- const best=latestCash.filter(daily).sort((a,b)=>a.cash-b.cash)[0];
+ const best=[...latestCash].sort((a,b)=>a.cash-b.cash)[0];
  const ranked=Object.keys(sources).filter(s=>!redemptionSources.includes(s)).map(s=>[s,latestCash.find(q=>q.source===s)||latest(s,'cash')])
   .sort((a,b)=>(a[1]?.cash??Infinity)-(b[1]?.cash??Infinity));
  return '<div class="hero"><span class="muted">Menor preço por pessoa</span><strong class="big">'+(best?money(best.cash/6):'Sem cotação atual')+'</strong>'
  +'<span class="muted">'+(best?esc(best.source)+' · '+money(best.cash)+' para os seis':'Os resultados aparecem depois da primeira consulta válida.')+'</span>'
- +(best?offerLink(best,true)+quoteChange(best):'')+'</div>'
+ +(best?quoteTime(best)+offerLink(best,true)+quoteChange(best):'')+'</div>'
  +'<h2 class="section-label">Em dinheiro</h2><div class="list">'+ranked.map(([s,q])=>'<article class="card quote-card">'
  +'<div class="between">'+sourceHead(s,q?quoteMeta(q):sourceStatus(s))+(q?cashValue(q):'')+'</div>'
- +(q?'<div class="quote-actions">'+quoteChange(q)+offerLink(q)+'</div>':'')+'</article>').join('')+'</div>'
+ +(q?'<div class="quote-actions">'+quoteTime(q)+quoteChange(q)+offerLink(q)+'</div>':'')+'</article>').join('')+'</div>'
  +'<h2 class="section-label redemption-heading">Resgates em milhas</h2><div class="list">'+redemptionSources.map(s=>redemptionCard(s,true)).join('')+'</div>';
 }
 function equivalentCosts(){
