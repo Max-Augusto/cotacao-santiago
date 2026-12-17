@@ -67,6 +67,7 @@ def public_url(value, source):
                "sortOrder", "sortType",
                "origin", "destination", "outbound", "inbound", "adt", "chd", "inf",
                "redemption"}
+    allowed.update({"Skyscanner": {"sortby"}, "Google Voos": {"gl"}}.get(source, set()))
     params = [(key, value) for key, value in parse_qsl(url.query)
               if key in allowed
               and re.fullmatch(r"[\w .,:;|()\[\]/+\-]{1,600}", value, re.UNICODE)]
