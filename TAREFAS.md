@@ -4,6 +4,8 @@ Registro pedido por Max em 16/12/2026. Atualizar este arquivo a cada etapa: marc
 
 ## Em andamento
 
+- [ ] **Retomada no Codex:** a [execução #33](https://github.com/Max-Augusto/cotacao-santiago/actions/runs/49937382530), das 21h02, publicou a coleta das 21h01. A lista de execuções e o histórico não mostravam a publicação das 21h19. Recuperação da rodada e revisão da lista de parâmetros em andamento.
+
 - [ ] **Continuidade no Codex — estado em 16/12/2026 ~21:37** (Max vai continuar no Codex; Google Voos, Smiles e LATAM ainda não apareciam com horário atualizado no painel):
   1. Coleta manual 20:58–21:01 em ~3 min, primeira publicação pelo workflow em andamento na janela do GitHub. Valores p/ seis: Skyscanner R$ 14.918 (link direto da oferta), KAYAK R$ 15.670, Expedia R$ 18.140, Vai de Promo R$ 19.893,53, MaxMilhas R$ 23.137,38, LATAM milhas (estimativa) 591.936 milhas + R$ 1.822,80 e LATAM misto (estimativa) 295.968 milhas + R$ 13.365,54. Google Voos e Smiles `unavailable` nessa primeira publicação.
   2. Reverificação 21:05–21:19: Smiles confirmada 1.008.000 milhas + R$ 1.674,96 e Smiles & Money 504.000 milhas + R$ 10.734,96; LATAM proporções confirmadas iguais às de 20:51 (98.656 + R$ 303,80 até 49.328 + R$ 2.227,59 por pessoa); Google Voos exibe R$ 14.520 mas o itinerário aparece indisponível ao abrir — menor reservável R$ 20.831 p/ seis. Segunda publicação com `muse_json` das 21:19 (slot 18, oito fontes `quoted`) foi solicitada à janela do workflow e **ainda não estava confirmada às 21:37** — por isso Google/Smiles/LATAM podem não aparecer com horário atualizado no painel. **Pendência:** confirmar as execuções recentes do workflow `cotacao.yml`, republicar o JSON das 21:19 se necessário e verificar o painel.
