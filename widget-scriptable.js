@@ -139,7 +139,7 @@ async function addIcon(parent, source, size) {
   } catch (e) {}
 }
 let family = config.widgetFamily || "medium";
-if (family === "extraLarge") family = "large";
+if (family === "extraLarge" || family === "extraLargePortrait") family = "large";
 const w = new ListWidget();
 w.url = PANEL;
 w.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
