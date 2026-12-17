@@ -204,16 +204,19 @@ function equivalentCosts(){
  const cashQuote=latestCash.filter(daily).sort((a,b)=>a.cash-b.cash)[0];
  const rows=redemptionSources.flatMap(s=>['miles','mixed'].map(mode=>latest(s,mode)).filter(Boolean).map(q=>({
   source:s,label:s+' · '+(q.mode==='miles'?'só milhas':'milhas + dinheiro'),
-  miles:q.miles*retailMiles[s].cents/6000,cash:(q.cash||0)/6,
+  miles:q.miles*retailMiles[s].cents/6000,cash:(q.cash||0)/6,milesCount:q.miles,
   meta:(q.confirmed?'':'Estimativa · ')+dateTime(q)
  })));
- if(cashQuote)rows.push({source:cashQuote.source,label:cashQuote.source+' · dinheiro',miles:0,cash:cashQuote.cash/6,meta:dateTime(cashQuote)});
+ if(cashQuote)rows.push({source:cashQuote.source,label:cashQuote.source+' · dinheiro',miles:0,cash:cashQuote.cash/6,milesCount:0,meta:dateTime(cashQuote)});
  rows.sort((a,b)=>(a.miles+a.cash)-(b.miles+b.cash));
  const max=Math.max(1,...rows.map(q=>q.miles+q.cash));
  return '<article class="card note"><h2>Custo equivalente por pessoa</h2>'
  +'<p class="muted">Simulação de compra de todas as milhas da tarifa pelo preço oficial de cada programa, somada ao valor pago em reais.</p>'
  +(rows.length?'<div class="legend"><span><span class="dot miles-segment"></span>Compra das milhas</span><span><span class="dot cash-segment"></span>Parte em reais</span></div>'
- +rows.map(q=>'<div class="between"><div>'+sourceInline(q.source,q.label)+'<small>'+esc(q.meta)+'</small></div><strong>'+money(q.miles+q.cash)+'</strong></div>'
+ +rows.map(q=>'<div class="between"><div>'+sourceInline(q.source,q.label)+'<small>'+esc(q.meta)+'</small>'
+ +'<small>'+(q.milesCount?number(q.milesCount/6)+' milhas por pessoa ('+number(q.milesCount)+' milhas p/ 6) · compra das milhas '+money(q.miles)+' por pessoa · parte em reais '+money(q.cash)+' por pessoa':'Sem milhas · parte em reais '+money(q.cash)+' por pessoa')
+ +' · total p/ 6: '+money((q.miles+q.cash)*6)+'</small></div>'
+ +'<strong>'+money(q.miles+q.cash)+' <small>por pessoa</small></strong></div>'
  +'<div class="bar" aria-hidden="true"><span class="miles-segment" style="width:'+100*q.miles/max+'%"></span><span class="cash-segment" style="width:'+100*q.cash/max+'%"></span></div>').join('')
  :'<p class="muted note">Aguardando cotações.</p>')
  +'</article>';
@@ -314,7 +317,15 @@ function minima(){
  if(!cash.length)return '<p class="muted note">Sem preços confirmados para comparar.</p>';
  const values=cash.map(q=>q.cash), floor=Math.min(...values), span=Math.max(1,Math.max(...values)-floor);
  return '<p class="muted">○ Mínimo &nbsp; ● Último · todos por pessoa</p>'+Object.keys(sources).map(s=>{
- const series=cash.filter(x=>x.source===s);if(!series.length)return '<p class="note"><strong>'+sourceInline(s)+'</strong> · sem histórico</p>';
+ const series=cash.filter(x=>x.source===s);
+ if(!series.length){
+  const milesSeries=offers.filter(x=>x.source===s&&x.mode==='miles'&&x.miles);
+  if(!milesSeries.length)return '<p class="note"><strong>'+sourceInline(s)+'</strong> · sem histórico</p>';
+  const lowM=Math.min(...milesSeries.map(q=>q.miles)),lastM=milesSeries.at(-1);
+  return '<p class="note"><strong>'+sourceInline(s)+'</strong> · sem histórico em dinheiro — só milhas'
+   +'<small>Último: '+number(lastM.miles)+' milhas p/ 6 ('+number(lastM.miles/6)+' por pessoa) · '+dateTime(lastM)
+   +' · mínimo: '+number(lowM)+' milhas p/ 6 ('+number(lowM/6)+' por pessoa)'+(lowM===lastM.miles?' · no mínimo':'')+'</small></p>';
+ }
  const low=Math.min(...series.map(q=>q.cash)),last=series.at(-1).cash,left=v=>100*(v-floor)/span;
  return '<div class="note"><div class="between"><strong>'+sourceInline(s)+'</strong><small>'+money(low/6)+(low===last?' · no mínimo':' → '+money(last/6)+' · +'+money((last-low)/6))+'</small></div><div class="track"><span class="point" style="left:'+left(low)+'%"></span><span class="point current" style="left:'+left(last)+'%"></span></div></div>';
  }).join('');
