@@ -15,7 +15,7 @@
 </head>
 <body><main>
 <header><div><h1>Confins → Santiago</h1><p class="muted">16–26 jul 2027 · ida e volta · 6 viajantes</p></div><span class="badge" id="status">Última cotação</span></header>
-<div class="schedule"><small>Coletas às 0h, 6h, 12h e 18h · horário de Brasília</small><a class="quote-now" href="https://github.com/Max-Augusto/cotacao-santiago/actions/workflows/cotacao.yml" aria-label="Cotar agora no GitHub">Cotar agora ↗</a></div>
+<div class="schedule"><div><small>Coletas às 0h, 6h, 12h e 18h · horário de Brasília</small><small id="next-quote" class="timer" role="timer">Calculando próxima coleta…</small></div><a class="quote-now" href="https://github.com/Max-Augusto/cotacao-santiago/actions/workflows/cotacao.yml" aria-label="Cotar agora no GitHub">Cotar agora ↗</a></div>
 <nav aria-label="Visões do dashboard" role="tablist">
 <button id="tab-precos" role="tab" aria-controls="precos" aria-selected="true">Preços</button>
 <button id="tab-milhas" role="tab" aria-controls="milhas" aria-selected="false">Milhas</button>
@@ -55,7 +55,7 @@ let latestCash=Object.keys(sources).map(s=>cash.filter(q=>q.source===s).at(-1)).
 function daily(q){return q?.run===runKey(current)}
 function sourceStatus(s){return current?.status?.[s]||'Sem cotação automática registrada.'}
 const safeLink=u=>typeof u==='string'&&u.startsWith('https://')?u:'';
-function offerLink(q, hero=false){const u=safeLink(q?.url);if(!u)return '';const offer=q.link_type==='offer'||(q.link_type!=='search'&&/oferta/.test(q.detail||'')&&!/link da busca/.test(q.detail||''));const action=offer?'Ver oferta':'Buscar voos';const label=(hero?action+' no '+q.source:action)+' \u2197';return '<a class="offer-link" href="'+esc(u)+'" target="_blank" rel="noreferrer" aria-label="'+esc(hero?label:label+' em '+q.source)+' (abre em nova aba)">'+esc(label)+'</a>'}
+function offerLink(q, hero=false){const u=safeLink(q?.url);if(!u)return '';const offer=q.link_type==='offer'||(q.link_type!=='search'&&/oferta/.test(q.detail||'')&&!/link da busca/.test(q.detail||''));const action=offer?'Ver oferta':'Buscar voos';const label=(hero?action+' no '+q.source:action)+' \u2197';return '<a class="offer-link" href="'+esc(u)+'" target="_blank" rel="noreferrer" aria-label="'+esc(hero?label:label+' em '+q.source)+' (abre em nova aba)">'+esc(label)+'</a><small class="link-note">'+(offer?'Abre o itinerário cotado.':'Abre a busca da fonte. Confira os preços disponíveis.')+'</small>'}
 function cashHtml(){
  const today=latestCash.filter(daily).sort((a,b)=>a.cash-b.cash);
  const best=today[0];
@@ -132,6 +132,21 @@ renderQuotes();
 const tabs=[...document.querySelectorAll('[role=tab]')];
 function openTab(button){for(const t of tabs){const active=t===button;t.setAttribute('aria-selected',active);t.tabIndex=active?0:-1;document.getElementById(t.getAttribute('aria-controls')).hidden=!active}}
 openTab(tabs[0]);
+const quoteClock=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+function updateNextQuote(){
+ const parts=Object.fromEntries(quoteClock.formatToParts(new Date()).map(part=>[part.type,part.value]));
+ const timer=document.getElementById('next-quote');
+ const now=Date.UTC(+parts.year,+parts.month-1,+parts.day,+parts.hour,+parts.minute,+parts.second);
+ const interval=6*60*60*1000;
+ const next=(Math.floor(now/interval)+1)*interval;
+ if(next>=Date.UTC(2027,6,16)){timer.textContent='Coletas programadas encerradas.';return}
+ const seconds=Math.ceil((next-now)/1000);
+ const countdown=[Math.floor(seconds/3600),Math.floor(seconds%3600/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+ timer.textContent='Próxima coleta prevista em '+countdown;
+}
+updateNextQuote();
+setInterval(updateNextQuote,1000);
+
 tabs.forEach((btn,i)=>{btn.addEventListener('click',()=>openTab(btn));btn.addEventListener('keydown',e=>{const offset=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;if(offset){e.preventDefault();const to=tabs[(i+offset+tabs.length)%tabs.length];openTab(to);to.focus()}})});
 </script>
 </body>
