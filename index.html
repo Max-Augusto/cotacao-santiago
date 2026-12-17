@@ -136,15 +136,32 @@ function cashHtml(){
  +(q?'<div class="quote-actions">'+quoteChange(q)+offerLink(q)+'</div>':'')+'</article>').join('')+'</div>'
  +'<h2 class="section-label redemption-heading">Resgates em milhas</h2><div class="list">'+redemptionSources.map(s=>redemptionCard(s,true)).join('')+'</div>';
 }
+function equivalentCosts(){
+ const cashQuote=latestCash.filter(daily).sort((a,b)=>a.cash-b.cash)[0];
+ const rows=redemptionSources.flatMap(s=>['miles','mixed'].map(mode=>latest(s,mode)).filter(Boolean).map(q=>({
+  label:s+' · '+(q.mode==='miles'?'só milhas':'milhas + dinheiro'),
+  miles:q.miles*retailMiles[s].cents/6000,cash:(q.cash||0)/6,
+  meta:(q.confirmed?'':'Estimativa · ')+dateTime(q)
+ })));
+ if(cashQuote)rows.push({label:cashQuote.source+' · dinheiro',miles:0,cash:cashQuote.cash/6,meta:dateTime(cashQuote)});
+ rows.sort((a,b)=>(a.miles+a.cash)-(b.miles+b.cash));
+ const max=Math.max(1,...rows.map(q=>q.miles+q.cash));
+ return '<article class="card note"><h2>Custo equivalente por pessoa</h2>'
+ +'<p class="muted">Simulação de compra de todas as milhas da tarifa pelo preço oficial de cada programa, somada ao valor pago em reais.</p>'
+ +(rows.length?'<div class="legend"><span><span class="dot miles-segment"></span>Compra das milhas</span><span><span class="dot cash-segment"></span>Parte em reais</span></div>'
+ +rows.map(q=>'<div class="between"><div>'+esc(q.label)+'<small>'+esc(q.meta)+'</small></div><strong>'+money(q.miles+q.cash)+'</strong></div>'
+ +'<div class="bar" aria-hidden="true"><span class="miles-segment" style="width:'+100*q.miles/max+'%"></span><span class="cash-segment" style="width:'+100*q.cash/max+'%"></span></div>').join('')
+ :'<p class="muted note">Aguardando cotações.</p>')
+ +'</article>';
+}
 function mileHtml(){
- return '<h2 class="section-label">Resgates por pessoa</h2><div class="list">'+redemptionSources.map(s=>redemptionCard(s,false)).join('')+'</div>'
+ return '<h2 class="section-label">Resgates por pessoa</h2><div class="list">'+redemptionSources.map(s=>redemptionCard(s,false)).join('')+'</div>'+equivalentCosts()
  +'<article class="card note"><h2>Compra direta de 1.000 milhas</h2><p class="muted">Preços oficiais consultados em 17/12/2026.</p>'
  +redemptionSources.map(s=>{const price=retailMiles[s];return '<div class="between retail"><span>'+(s==='LATAM'?'LATAM Pass':s)+' <small>'+price.terms+'</small></span><strong>'+money(price.cents)+'</strong></div><a href="'+esc(price.url)+'" target="_blank" rel="noreferrer">Regulamento '+s+' ↗</a>'}).join('')
  +'<small class="note">Valores de compra no programa. Bônus e descontos dependem da campanha e da conta.</small></article>';
 }
 let historyMode='daily', historyDays=0;
-const comparisonDefaults=['Google Voos','KAYAK','Skyscanner'];
-const compared=new Set([...new Set([...comparisonDefaults,...cash.map(q=>q.source)])].filter(s=>cash.some(q=>q.source===s)).slice(0,3));
+const compared=new Set(cash.map(q=>q.source));
 const dayStamp=q=>Date.parse(q.date+'T00:00:00Z');
 const collectionStamp=q=>Date.parse(q.time||q.date+'T06:00:00-03:00');
 const shortDate=n=>new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'UTC'}).format(n);
@@ -228,7 +245,7 @@ function renderHistory(){
  const last=selected?.at(-1), previous=selected?.at(-2);
  const dayChange=last&&previous?Math.round(last.cash/6)-Math.round(previous.cash/6):null;
  const stats=dailyMode&&last?'<div class="history-stat"><small>Menor preço em '+date(last.date)+'</small><strong>'+money(last.cash/6)+'</strong><small>'+esc(last.source)+(dayChange===null?'':' · '+(dayChange===0?'sem variação':(dayChange<0?'↓ ':'↑ ')+money(Math.abs(dayChange)))+' vs. '+date(previous.date))+'</small></div>':'';
- const selectors=dailyMode?'':'<fieldset class="source-options"><legend>Selecione até três fontes</legend>'+available.map((s,i)=>'<label><input id="source-'+i+'" type="checkbox" data-source="'+esc(s)+'" '+(compared.has(s)?'checked':compared.size>=3?'disabled':'')+'><span class="dot" style="background:'+sources[s].color+'"></span>'+esc(s)+'</label>').join('')+'</fieldset>';
+ const selectors=dailyMode?'':'<fieldset class="source-options"><legend>Fontes exibidas</legend>'+available.map((s,i)=>'<label><input id="source-'+i+'" type="checkbox" data-source="'+esc(s)+'" '+(compared.has(s)?'checked':'')+'><span class="dot" style="background:'+sources[s].color+'"></span>'+esc(s)+'</label>').join('')+'</fieldset>';
  pane.innerHTML='<article class="card chart-card"><h2>Histórico de preços</h2><p class="muted">Em dinheiro por pessoa · ida e volta</p>'
  +'<div class="controls" role="group" aria-label="Visualização">'+button('overview','Visão geral',dailyMode,'data-mode="daily"')+button('comparison','Comparar fontes',!dailyMode,'data-mode="compare"')+'</div>'
  +'<div class="controls" role="group" aria-label="Período">'+[[0,'Todo o período'],[30,'30 dias'],[90,'90 dias']].map(([n,label])=>button('range-'+n,label,days===n,'data-range="'+n+'"')).join('')+'</div>'
