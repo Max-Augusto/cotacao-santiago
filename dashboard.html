@@ -82,7 +82,7 @@
 </style>
 </head>
 <body><main>
-<header><div><h1>Confins → Santiago</h1><p class="muted">16–26 jul 2027 · ida e volta · 6 viajantes</p></div><span class="badge" id="status">Última cotação</span></header>
+<header><div><h1>Confins → Santiago</h1><p class="muted">16–26 jul 2027 · ida e volta · 6 viajantes</p></div><span style="display:flex;gap:8px;align-items:center"><span class="badge" id="status">Última cotação</span><button id="copy-widget" type="button" style="border:0;border-radius:10px;background:var(--violet);color:white;font-weight:800;padding:9px 14px;cursor:pointer;min-height:40px">Widget iPhone</button></span></header>
 <div class="schedule"><div><small>Coletas às 0h, 6h, 12h e 18h · horário de Brasília</small><small id="next-quote" class="timer" role="timer">Calculando próxima coleta…</small></div><a class="quote-now" href="https://github.com/Max-Augusto/cotacao-santiago/actions/workflows/cotacao.yml" aria-label="Cotar agora no GitHub">Cotar agora ↗</a></div>
 <nav aria-label="Visões do dashboard" role="tablist">
 <button id="tab-precos" role="tab" aria-controls="precos" aria-selected="true">Preços</button>
@@ -93,61 +93,6 @@
 <section role="tabpanel" id="milhas" aria-labelledby="tab-milhas" hidden></section>
 <section role="tabpanel" id="historico" aria-labelledby="tab-historico" hidden></section>
 
-<section class="card" style="margin-top:14px">
-<h2>Widget no iPhone</h2>
-<p class="muted" style="margin:6px 0 10px">Instale o app <strong>Scriptable</strong> (grátis), crie um script novo, cole o código abaixo e adicione o widget do Scriptable na tela inicial escolhendo esse script. Ele atualiza sozinho.</p>
-<textarea id="widget-code" readonly rows="8" style="width:100%;font:11px/1.45 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:#faf9fd">// Widget Cotação Santiago — Scriptable (carregador v3)
-// Cole só isto no Scriptable. O widget de verdade fica no GitHub e
-// atualiza sozinho quando o arquivo lá mudar — sem reenviar nada.
-
-const SRC = &quot;https://raw.githubusercontent.com/Max-Augusto/cotacao-santiago/main/widget-scriptable.js&quot;;
-const fm = FileManager.local();
-const cache = fm.joinPath(fm.documentsDirectory(), &quot;cotacao-santiago-widget.js&quot;);
-
-let code = null;
-try {
-  const req = new Request(SRC + &quot;?t=&quot; + Date.now());
-  req.headers = { &quot;Cache-Control&quot;: &quot;no-cache&quot; };
-  code = await req.loadString();
-  if (!code || code.length &lt; 500 || !code.includes(&quot;ListWidget&quot;)) code = null;
-} catch (e) { code = null; }
-if (code) {
-  try { fm.writeString(cache, code); } catch (e) {}
-} else if (fm.fileExists(cache)) {
-  code = fm.readString(cache);
-}
-
-let ok = false;
-if (code) {
-  try {
-    await eval(&quot;(async () =&gt; {\n&quot; + code + &quot;\n})()&quot;);
-    ok = true;
-  } catch (e) {}
-}
-if (!ok) {
-  const w = new ListWidget();
-  w.backgroundColor = new Color(&quot;#21164A&quot;);
-  const t = w.addText(&quot;Cotação Santiago&quot;);
-  t.font = Font.boldSystemFont(14);
-  t.textColor = Color.white();
-  const s = w.addText(&quot;Sem conexão para baixar o widget&quot;);
-  s.font = Font.systemFont(12);
-  s.textColor = new Color(&quot;#DDD0FB&quot;);
-  if (config.runsInWidget) Script.setWidget(w);
-  else await w.presentMedium();
-  Script.complete();
-}
-</textarea>
-<button id="copy-widget" type="button" style="margin-top:10px;width:100%;min-height:48px;border:0;border-radius:12px;background:var(--violet);color:white;font-weight:800;cursor:pointer">Copiar código do widget</button>
-</section>
-<script>
-document.getElementById('copy-widget').addEventListener('click', async (e) => {
-  const code = document.getElementById('widget-code').value;
-  try { await navigator.clipboard.writeText(code); e.target.textContent = 'Copiado ✓'; }
-  catch (_) { document.getElementById('widget-code').select(); document.execCommand('copy'); e.target.textContent = 'Copiado ✓'; }
-  setTimeout(() => e.target.textContent = 'Copiar código do widget', 2500);
-});
-</script>
 <footer>Preços podem mudar. Confira a bagagem na oferta.</footer>
 </main>
 <script type="application/json" id="data">{"runs":[]}</script>
@@ -464,6 +409,21 @@ updateNextQuote();
 setInterval(updateNextQuote,1000);
 
 tabs.forEach((btn,i)=>{btn.addEventListener('click',()=>openTab(btn));btn.addEventListener('keydown',e=>{const offset=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;if(offset){e.preventDefault();const to=tabs[(i+offset+tabs.length)%tabs.length];openTab(to);to.focus()}})});
+</script>
+
+<script>
+const WIDGET_CODE = "// Widget Cota\u00e7\u00e3o Santiago \u2014 Scriptable (carregador v3)\n// Cole s\u00f3 isto no Scriptable. O widget de verdade fica no GitHub e\n// atualiza sozinho quando o arquivo l\u00e1 mudar \u2014 sem reenviar nada.\n\nconst SRC = \"https://raw.githubusercontent.com/Max-Augusto/cotacao-santiago/main/widget-scriptable.js\";\nconst fm = FileManager.local();\nconst cache = fm.joinPath(fm.documentsDirectory(), \"cotacao-santiago-widget.js\");\n\nlet code = null;\ntry {\n  const req = new Request(SRC + \"?t=\" + Date.now());\n  req.headers = { \"Cache-Control\": \"no-cache\" };\n  code = await req.loadString();\n  if (!code || code.length < 500 || !code.includes(\"ListWidget\")) code = null;\n} catch (e) { code = null; }\nif (code) {\n  try { fm.writeString(cache, code); } catch (e) {}\n} else if (fm.fileExists(cache)) {\n  code = fm.readString(cache);\n}\n\nlet ok = false;\nif (code) {\n  try {\n    await eval(\"(async () => {\\n\" + code + \"\\n})()\");\n    ok = true;\n  } catch (e) {}\n}\nif (!ok) {\n  const w = new ListWidget();\n  w.backgroundColor = new Color(\"#21164A\");\n  const t = w.addText(\"Cota\u00e7\u00e3o Santiago\");\n  t.font = Font.boldSystemFont(14);\n  t.textColor = Color.white();\n  const s = w.addText(\"Sem conex\u00e3o para baixar o widget\");\n  s.font = Font.systemFont(12);\n  s.textColor = new Color(\"#DDD0FB\");\n  if (config.runsInWidget) Script.setWidget(w);\n  else await w.presentMedium();\n  Script.complete();\n}\n";
+document.getElementById('copy-widget').addEventListener('click', async (e) => {
+  try { await navigator.clipboard.writeText(WIDGET_CODE); }
+  catch (_) {
+    const ta = document.createElement('textarea');
+    ta.value = WIDGET_CODE; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); ta.remove();
+  }
+  e.target.textContent = 'Código copiado ✓';
+  setTimeout(() => e.target.textContent = 'Widget iPhone', 3000);
+  alert('Código do widget copiado. Instale o app Scriptable (grátis), crie um script novo, cole o código e adicione o widget do Scriptable na tela inicial escolhendo esse script.');
+});
 </script>
 </body>
 </html>
