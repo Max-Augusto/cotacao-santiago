@@ -111,9 +111,9 @@ const retailMiles={
 const taxLabel=q=>{const t=q?.taxes||(/taxas inclu/.test(q?.detail||'')?'included':/taxas exclu/.test(q?.detail||'')?'excluded':/taxas estimadas/.test(q?.detail||'')?'estimated':'unknown');return {included:'taxas incluídas',excluded:'taxas excluídas',estimated:'taxas estimadas',unknown:'taxas não informadas'}[t]||'taxas não informadas'};
 function quoteChange(q){
  const older=offers.filter(p=>p.source===q.source&&p.mode===q.mode&&p.run!==q.run
-  && p.run<q.run&&p.confirmed===q.confirmed&&taxLabel(p)===taxLabel(q)).at(-1);
+  && p.run<q.run).at(-1);
  if(!older)return '<small class="change none">Sem cotação anterior comparável</small>';
- const cashDelta=Math.round(q.cash/6)-Math.round(older.cash/6);
+ const cashDelta=taxLabel(older)===taxLabel(q)?Math.round(q.cash/6)-Math.round(older.cash/6):0;
  const milesDelta=Math.round((q.miles||0)/6)-Math.round((older.miles||0)/6);
  const change=(value,label)=>value===0?'':(value<0?'↓ ':'↑ ')+label+' '+(value<0?'a menos':'a mais');
  const parts=[change(milesDelta,number(Math.abs(milesDelta))+' milhas'),change(cashDelta,money(Math.abs(cashDelta)))].filter(Boolean);
