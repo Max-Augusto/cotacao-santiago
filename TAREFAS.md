@@ -18,7 +18,7 @@ Registro pedido por Max em 16/12/2026. Atualizar este arquivo a cada etapa: marc
 
 - [x] **Parâmetros públicos restaurados.** O importador aceita `sortby` para Skyscanner e `gl` para Google Voos. Testes locais verificaram filtragem por fonte e descarte de parâmetros de sessão.
 
-- [ ] **Validação final da interface.** Contador dos quatro turnos e notas de links restaurados no template. Republicar o histórico existente pelo Actions e conferir `index.html` no Pages.
+- [x] **Validação final da interface.** O [Actions #35](https://github.com/Max-Augusto/cotacao-santiago/actions/runs/49945262829) renderizou `index.html` a partir do template e republicou o histórico. No Pages, conferi o contador, as notas de oferta e busca, o botão para o GitHub, o horário 21h19, os dois totais Smiles e as duas estimativas LATAM. Os links publicados preservam `sortby=cheapest` no Skyscanner e `tfs`, `hl`, `gl=BR` e `curr` no Google Voos.
 
 - [x] **Otimização de velocidade das coletas** (16/12/2026): coleta das 18h levou ~15 min; meta ~8 min com URLs parametrizadas prontas abertas simultaneamente sem preencher formulários, orçamento ~90s por fonte + uma nova tentativa (teto ~3 min por fonte lenta), captura mínima, publicação imediata ao fechar as oito e verificação sem bloquear o relatório.
 
