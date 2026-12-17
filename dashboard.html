@@ -35,6 +35,11 @@
 .chart-wrap{margin-top:8px}
 .chart-tip{white-space:normal;min-width:130px;max-width:225px}
 @media(max-width:450px){.quote-card .initial{display:none}.quote-card .money{font-size:17px}.quote-card .total{font-size:11px}}
+.comparison-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.comparison-card{min-width:0;padding:10px 12px;border:1px solid var(--line);border-top:3px solid var(--series);border-radius:10px}
+.comparison-card h3{margin:0;font-size:14px}
+.comparison-card .between strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:580px){.comparison-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body><main>
@@ -161,7 +166,7 @@ function mileHtml(){
  +redemptionSources.map(s=>{const price=retailMiles[s];return '<div class="between retail"><span>'+(s==='LATAM'?'LATAM Pass':s)+' <small>'+price.terms+'</small></span><strong>'+money(price.cents)+'</strong></div><a href="'+esc(price.url)+'" target="_blank" rel="noreferrer">Regulamento '+s+' ↗</a>'}).join('')
  +'<small class="note">Valores de compra no programa. Bônus e descontos dependem da campanha e da conta.</small></article>';
 }
-let historyMode='daily', historyDays=0;
+let historyMode='daily', historyDays=0, comparisonLayout='cards';
 const compared=new Set(cash.map(q=>q.source));
 const dayStamp=q=>Date.parse(q.date+'T00:00:00Z');
 const collectionStamp=q=>Date.parse(q.time||q.date+'T06:00:00-03:00');
@@ -175,24 +180,25 @@ function historySeries(){
  for(const q of inRange)if(!byDay.has(q.date)||q.cash<byDay.get(q.date).cash)byDay.set(q.date,q);
  return [{source:'Menor preço do dia',points:[...byDay.values()],color:'#5c36cc'}];
 }
-function chart(){
- const series=historySeries(), all=series.flatMap(s=>s.points);
+function chart(series=historySeries(), reference=series, compact=false){
+ const all=series.flatMap(s=>s.points);
+ const scalePoints=reference.flatMap(s=>s.points);
  if(!all.length)return '<p class="muted note">Sem cotação em dinheiro confirmada para a seleção.</p>';
  const overview=historyMode==='daily', stamp=overview?dayStamp:collectionStamp;
- const timestamps=all.map(stamp), t0=Math.min(...timestamps), t1=Math.max(...timestamps);
- const values=all.map(q=>q.cash/600), rawMin=Math.min(...values), rawMax=Math.max(...values);
+ const timestamps=scalePoints.map(stamp), t0=Math.min(...timestamps), t1=Math.max(...timestamps);
+ const values=scalePoints.map(q=>q.cash/600), rawMin=Math.min(...values), rawMax=Math.max(...values);
  const pad=Math.max(20,(rawMax-rawMin)*.1);
- const step=[10,25,50,100,200,500,1000,2000].find(n=>(rawMax-rawMin+2*pad)/n<=5)||5000;
+ const step=[10,25,50,100,200,500,1000,2000].find(n=>(rawMax-rawMin+2*pad)/n<=(compact?3:5))||5000;
  const min=Math.floor((rawMin-pad)/step)*step, max=Math.ceil((rawMax+pad)/step)*step;
- const W=480,H=252,L=67,R=17,T=16,B=36,iw=W-L-R,ih=H-T-B;
+ const W=compact?380:480,H=compact?132:252,L=67,R=17,T=16,B=compact?27:36,iw=W-L-R,ih=H-T-B;
  const x=n=>L+(t1>t0?(n-t0)/(t1-t0):.5)*iw;
  const y=n=>T+ih-(n-min)/(max-min)*ih;
- let svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="group" aria-label="'+(overview?'Menor preço por dia':'Preço por fonte e coleta')+'">';
+ let svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="group" aria-label="'+(overview?'Menor preço por dia':compact?esc(series[0].source)+' · preço por coleta':'Preço por fonte e coleta')+'">';
  for(let n=min;n<=max;n+=step)svg+='<line x1="'+L+'" y1="'+y(n)+'" x2="'+(W-R)+'" y2="'+y(n)+'" stroke="#e4e0ee"/><text x="'+(L-6)+'" y="'+(y(n)+4)+'" text-anchor="end" fill="#605e74" font-size="13">R$ '+number(n)+'</text>';
- const days=[...new Set(all.map(q=>q.date))].sort();
+ const days=[...new Set(scalePoints.map(q=>q.date))].sort();
  let previousX=-Infinity;
  for(const [i,d] of days.entries()){
-  const n=overview?Date.parse(d+'T00:00:00Z'):Math.min(...all.filter(q=>q.date===d).map(stamp));
+  const n=overview?Date.parse(d+'T00:00:00Z'):Math.min(...scalePoints.filter(q=>q.date===d).map(stamp));
   const tx=x(n), last=i===days.length-1;
   if(!last&&(tx-previousX<76||x(t1)-tx<60&&i>0))continue;
   previousX=tx;
@@ -205,18 +211,46 @@ function chart(){
    if(!segment||overview&&dayStamp(q)-dayStamp(segment.at(-1))>86400000)segments.push([q]);
    else segment.push(q);
   }
-  for(const segment of segments)if(segment.length>1)svg+='<polyline points="'+segment.map(q=>x(stamp(q)).toFixed(1)+','+y(q.cash/600).toFixed(1)).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="2.8" stroke-linejoin="round"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>';
+  for(const segment of segments)if(segment.length>1)svg+='<polyline points="'+segment.map(q=>x(stamp(q)).toFixed(1)+','+y(q.cash/600).toFixed(1)).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="2.8" stroke-linejoin="round"'+(dash&&!compact?' stroke-dasharray="'+dash+'"':'')+'/>';
   svg+=points.map(q=>{const label=q.source+' · '+dateTime(q)+' · '+money(q.cash/6)+' por pessoa', cx=x(stamp(q)).toFixed(1), cy=y(q.cash/600).toFixed(1);
    return '<circle cx="'+cx+'" cy="'+cy+'" r="4" fill="'+color+'" stroke="#fff" stroke-width="1.4" pointer-events="none"/><circle class="hit" tabindex="0" role="button" aria-label="'+esc(label)+'" data-tip="'+esc(label)+'" cx="'+cx+'" cy="'+cy+'" r="11" fill="transparent"><title>'+esc(label)+'</title></circle>'}).join('');
  }
  return svg+'</svg>';
 }
+function chartWrap(svg){
+ return '<div class="chart-wrap"><div class="chart-tip" hidden role="status"></div>'+svg+'</div>';
+}
+function comparisonCards(){
+ const series=historySeries();
+ const floor=historyDays&&current?dayStamp(current)-(historyDays-1)*86400000:-Infinity;
+ const reference=[{points:cash.filter(q=>dayStamp(q)>=floor)}];
+ if(!series.length)return '<p class="muted note">Selecione pelo menos uma fonte.</p>';
+ return '<p class="muted note">Mesma escala de preço e datas em todos os gráficos.</p><div class="comparison-grid">'
+ +series.map(s=>{
+  const last=s.points.at(-1);
+  return '<div class="comparison-card" style="--series:'+s.color+'"><div class="between"><h3>'+esc(s.source)+'</h3>'
+   +(last?'<strong>'+money(last.cash/6)+'</strong>':'')+'</div>'
+   +(last?'<small>Último no período · '+dateTime(last)+'</small>':'')
+   +chartWrap(chart([s],reference,true))+'</div>';
+ }).join('')+'</div>';
+}
 function bindChartTips(){
- const wrap=document.querySelector('.chart-wrap'), tip=document.getElementById('chart-tip');
- if(!wrap||!tip)return;
- const show=el=>{const wr=wrap.getBoundingClientRect(), r=el.getBoundingClientRect();tip.textContent=el.dataset.tip;tip.hidden=false;tip.style.left=Math.min(Math.max(r.left-wr.left+r.width/2,70),wr.width-70)+'px';tip.style.top=(r.top-wr.top)+'px'};
- const hide=()=>{tip.hidden=true};
- wrap.querySelectorAll('.hit').forEach(el=>{el.addEventListener('pointerenter',()=>show(el));el.addEventListener('click',()=>show(el));el.addEventListener('focus',()=>show(el));el.addEventListener('pointerleave',hide);el.addEventListener('blur',hide)});
+ for(const wrap of document.querySelectorAll('.chart-wrap')){
+  const tip=wrap.querySelector('.chart-tip');
+  const show=el=>{
+   const wr=wrap.getBoundingClientRect(), r=el.getBoundingClientRect();
+   tip.textContent=el.dataset.tip;
+   tip.hidden=false;
+   const half=tip.getBoundingClientRect().width/2;
+   tip.style.left=Math.min(Math.max(r.left-wr.left+r.width/2,half),wr.width-half)+'px';
+   tip.style.top=(r.top-wr.top)+'px';
+  };
+  const hide=()=>{tip.hidden=true};
+  wrap.querySelectorAll('.hit').forEach(el=>{
+   el.addEventListener('pointerenter',()=>show(el));el.addEventListener('click',()=>show(el));el.addEventListener('focus',()=>show(el));
+   el.addEventListener('pointerleave',hide);el.addEventListener('blur',hide);
+  });
+ }
 }
 function minima(){
  if(!cash.length)return '<p class="muted note">Sem preços confirmados para comparar.</p>';
@@ -250,14 +284,16 @@ function renderHistory(){
  const last=selected?.at(-1), previous=selected?.at(-2);
  const dayChange=last&&previous?Math.round(last.cash/6)-Math.round(previous.cash/6):null;
  const stats=dailyMode&&last?'<div class="history-stat"><small>Menor preço em '+date(last.date)+'</small><strong>'+money(last.cash/6)+'</strong><small>'+esc(last.source)+(dayChange===null?'':' · '+(dayChange===0?'sem variação':(dayChange<0?'↓ ':'↑ ')+money(Math.abs(dayChange)))+' vs. '+date(previous.date))+'</small></div>':'';
- const selectors=dailyMode?'':'<fieldset class="source-options"><legend>Fontes exibidas</legend>'+available.map((s,i)=>'<label><input id="source-'+i+'" type="checkbox" data-source="'+esc(s)+'" '+(compared.has(s)?'checked':'')+'>'+sourceSwatch(s)+esc(s)+'</label>').join('')+'</fieldset>';
+ const selectors=dailyMode?'':'<fieldset class="source-options"><legend>Fontes exibidas</legend>'+available.map((s,i)=>'<label><input id="source-'+i+'" type="checkbox" data-source="'+esc(s)+'" '+(compared.has(s)?'checked':'')+'>'+(comparisonLayout==='overlay'?sourceSwatch(s):'')+esc(s)+'</label>').join('')+'</fieldset>';
  pane.innerHTML='<article class="card chart-card"><h2>Histórico de preços</h2><p class="muted">Em dinheiro por pessoa · ida e volta</p>'
  +'<div class="controls" role="group" aria-label="Visualização">'+button('overview','Visão geral',dailyMode,'data-mode="daily"')+button('comparison','Comparar fontes',!dailyMode,'data-mode="compare"')+'</div>'
  +'<div class="controls" role="group" aria-label="Período">'+[[0,'Todo o período'],[30,'30 dias'],[90,'90 dias']].map(([n,label])=>button('range-'+n,label,days===n,'data-range="'+n+'"')).join('')+'</div>'
- +selectors+stats+'<div class="chart-wrap"><div class="chart-tip" id="chart-tip" hidden role="status"></div>'+chart()+'</div>'
+ +(dailyMode?'':'<div class="controls" role="group" aria-label="Formato da comparação">'+button('compare-cards','Por fonte',comparisonLayout==='cards','data-layout="cards"')+button('compare-overlay','Sobrepor linhas',comparisonLayout==='overlay','data-layout="overlay"')+'</div>')
+ +selectors+stats+(!dailyMode&&comparisonLayout==='cards'?comparisonCards():chartWrap(chart()))
  +'<small>Toque ou selecione um ponto para ver a fonte, a coleta e o valor.</small></article><article class="card"><h2>Último preço × mínimo histórico</h2>'+minima()+'</article>';
  pane.querySelectorAll('[data-mode]').forEach(el=>el.addEventListener('click',()=>{historyMode=el.dataset.mode;renderHistory()}));
  pane.querySelectorAll('[data-range]').forEach(el=>el.addEventListener('click',()=>{historyDays=Number(el.dataset.range);renderHistory()}));
+ pane.querySelectorAll('[data-layout]').forEach(el=>el.addEventListener('click',()=>{comparisonLayout=el.dataset.layout;renderHistory()}));
  pane.querySelectorAll('[data-source]').forEach(el=>el.addEventListener('change',()=>{if(el.checked)compared.add(el.dataset.source);else compared.delete(el.dataset.source);renderHistory()}));
  if(focused&&pane.contains(document.getElementById(focused)))document.getElementById(focused).focus({preventScroll:true});
  bindChartTips();
