@@ -54,3 +54,10 @@ Registro pedido por Max em 16/12/2026. Atualizar este arquivo a cada etapa: marc
 ## Como foi resolvido
 
 - Publicação sem token: disparo manual do workflow `cotacao.yml` (main, fonte=todas, muse_json) pela interface do GitHub, com verificação da execução e do painel.
+
+## 17/12/2026 — Interface do painel e milheiro
+
+- [x] **Interface:** destaque de preço por pessoa, total para seis e variação em relação à última cotação comparável da mesma fonte e modalidade. Preços destaca a modalidade só milhas quando disponível. Milhas mantém só milhas e milhas + dinheiro para Smiles e LATAM, com taxas e estimativas sinalizadas.
+- [x] **Histórico:** visão geral com menor preço confirmado por dia, comparação de até três fontes por coleta e filtros 30 dias/90 dias. Todo o período é o padrão e o histórico integral permanece disponível. A seção Último preço × mínimo histórico continua usando todo o histórico.
+- [x] **Preço de compra direta:** R$ 80 por milheiro Smiles (sem bônus) e R$ 70 por milheiro LATAM Pass (sem desconto), com fontes oficiais consultadas em 17/12/2026. Removido o simulador com a premissa de R$ 20.
+- [ ] **Publicação:** executar `cotacao.yml` em `main` com `render_only=true`, conferir o job `publicar` e validar o GitHub Pages. Atualizar esta linha com o link da execução.
