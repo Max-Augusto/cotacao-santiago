@@ -92,6 +92,62 @@
 <section role="tabpanel" id="precos" aria-labelledby="tab-precos"></section>
 <section role="tabpanel" id="milhas" aria-labelledby="tab-milhas" hidden></section>
 <section role="tabpanel" id="historico" aria-labelledby="tab-historico" hidden></section>
+
+<section class="card" style="margin-top:14px">
+<h2>Widget no iPhone</h2>
+<p class="muted" style="margin:6px 0 10px">Instale o app <strong>Scriptable</strong> (grátis), crie um script novo, cole o código abaixo e adicione o widget do Scriptable na tela inicial escolhendo esse script. Ele atualiza sozinho.</p>
+<textarea id="widget-code" readonly rows="8" style="width:100%;font:11px/1.45 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:#faf9fd">// Widget Cotação Santiago — Scriptable (carregador v3)
+// Cole só isto no Scriptable. O widget de verdade fica no GitHub e
+// atualiza sozinho quando o arquivo lá mudar — sem reenviar nada.
+
+const SRC = &quot;https://raw.githubusercontent.com/Max-Augusto/cotacao-santiago/main/widget-scriptable.js&quot;;
+const fm = FileManager.local();
+const cache = fm.joinPath(fm.documentsDirectory(), &quot;cotacao-santiago-widget.js&quot;);
+
+let code = null;
+try {
+  const req = new Request(SRC + &quot;?t=&quot; + Date.now());
+  req.headers = { &quot;Cache-Control&quot;: &quot;no-cache&quot; };
+  code = await req.loadString();
+  if (!code || code.length &lt; 500 || !code.includes(&quot;ListWidget&quot;)) code = null;
+} catch (e) { code = null; }
+if (code) {
+  try { fm.writeString(cache, code); } catch (e) {}
+} else if (fm.fileExists(cache)) {
+  code = fm.readString(cache);
+}
+
+let ok = false;
+if (code) {
+  try {
+    await eval(&quot;(async () =&gt; {\n&quot; + code + &quot;\n})()&quot;);
+    ok = true;
+  } catch (e) {}
+}
+if (!ok) {
+  const w = new ListWidget();
+  w.backgroundColor = new Color(&quot;#21164A&quot;);
+  const t = w.addText(&quot;Cotação Santiago&quot;);
+  t.font = Font.boldSystemFont(14);
+  t.textColor = Color.white();
+  const s = w.addText(&quot;Sem conexão para baixar o widget&quot;);
+  s.font = Font.systemFont(12);
+  s.textColor = new Color(&quot;#DDD0FB&quot;);
+  if (config.runsInWidget) Script.setWidget(w);
+  else await w.presentMedium();
+  Script.complete();
+}
+</textarea>
+<button id="copy-widget" type="button" style="margin-top:10px;width:100%;min-height:48px;border:0;border-radius:12px;background:var(--violet);color:white;font-weight:800;cursor:pointer">Copiar código do widget</button>
+</section>
+<script>
+document.getElementById('copy-widget').addEventListener('click', async (e) => {
+  const code = document.getElementById('widget-code').value;
+  try { await navigator.clipboard.writeText(code); e.target.textContent = 'Copiado ✓'; }
+  catch (_) { document.getElementById('widget-code').select(); document.execCommand('copy'); e.target.textContent = 'Copiado ✓'; }
+  setTimeout(() => e.target.textContent = 'Copiar código do widget', 2500);
+});
+</script>
 <footer>Preços podem mudar. Confira a bagagem na oferta.</footer>
 </main>
 <script type="application/json" id="data">{"runs":[]}</script>
