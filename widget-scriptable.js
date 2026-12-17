@@ -228,11 +228,11 @@ if (!best) {
     }
   }
   { // espaço extra do grande/gigante
-    w.addSpacer(14);
+    w.addSpacer(8);
     txt(w, "Menor preço diário por pessoa", 14, DARK, true);
     w.addSpacer(6);
-    const img = w.addImage(chartImage(320, 110));
-    img.imageSize = new Size(320, 110);
+    const img = w.addImage(chartImage(320, 62));
+    img.imageSize = new Size(320, 62);
     if (days.length >= 2) {
       const drow = w.addStack();
       txt(drow, days[0].slice(8) + "/" + days[0].slice(5, 7), 11, GRAY, false);
@@ -240,7 +240,7 @@ if (!best) {
       const ld = days[days.length - 1];
       txt(drow, ld.slice(8) + "/" + ld.slice(5, 7), 11, GRAY, false);
     }
-    w.addSpacer(14);
+    w.addSpacer(8);
     txt(w, "Todas as fontes · por pessoa", 14, DARK, true);
     w.addSpacer(4);
     for (const o of cashOffers.slice(4)) {
@@ -255,7 +255,7 @@ if (!best) {
   }
   w.addSpacer();
   const foot = w.addStack();
-  txt(foot, "Atualizado · " + fmtTime(last.time) + " · v2", 11, GRAY, false);
+  txt(foot, "Atualizado · " + fmtTime(last.time), 11, GRAY, false);
   foot.addSpacer();
   txt(foot, "Ver painel ↗", 12, PURPLE, true);
 } else {
