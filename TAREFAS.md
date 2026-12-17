@@ -14,6 +14,8 @@ Registro pedido por Max em 16/12/2026. Atualizar este arquivo a cada etapa: marc
 
 ## Concluído
 
+- [x] **Cartão LATAM/Smiles não fica preso no cash antigo** (16/12/2026 ~22:04, relato de Max: LATAM ainda mostrava 11h): causa em `cashHtml()` (`dashboard.html`/`index.html`) — o valor principal vinha sempre do cash confirmado mais recente (`latestCash`), mesmo de rodada antiga, escondendo a oferta milhas/misto da rodada atual. Correção: quando há oferta milhas/misto mais recente que o cash confirmado e o cash não é da rodada atual (`cashStale`), o cartão mostra milhas/misto da rodada atual (ramo `milesQuote`) com meta "Estimativa · <data/hora>" quando não confirmado. Publicação pelo workflow a cargo do agente principal.
+
 - [x] **Rodada das 21h19 publicada.** Reconstruí o JSON com os preços da reverificação anotados neste arquivo e os links públicos recuperados. Mantive o horário original e as duas opções LATAM como estimativas. O [Actions #34](https://github.com/Max-Augusto/cotacao-santiago/actions/runs/49945079044) publicou o painel, que mostrou 21h19, Skyscanner R$ 14.918,00, Google Voos R$ 20.831,00 e Smiles e LATAM atualizadas.
 
 - [x] **Parâmetros públicos restaurados.** O importador aceita `sortby` para Skyscanner e `gl` para Google Voos. Testes locais verificaram filtragem por fonte e descarte de parâmetros de sessão.
