@@ -119,6 +119,25 @@ function chartImage(width, height) {
   return ctx.getImage();
 }
 
+const ICONS = {
+  "Google Voos": "https://www.google.com/s2/favicons?domain=google.com&sz=64",
+  "Skyscanner": "https://www.google.com/s2/favicons?domain=skyscanner.com.br&sz=64",
+  "KAYAK": "https://www.google.com/s2/favicons?domain=kayak.com.br&sz=64",
+  "MaxMilhas": "https://www.google.com/s2/favicons?domain=maxmilhas.com.br&sz=64",
+  "Expedia": "https://www.google.com/s2/favicons?domain=expedia.com.br&sz=64",
+  "Vai de Promo": "https://www.google.com/s2/favicons?domain=vaidepromo.com.br&sz=64",
+  "Smiles": "https://play-lh.googleusercontent.com/TG0FbiXpGUgBJHCOFac__J0OJdFjeIPRtoGTItY_znE4DQcBB8D0bM17_bTEzQGOwQ",
+  "LATAM": "https://www.google.com/s2/favicons?domain=latamairlines.com&sz=64",
+};
+async function addIcon(parent, source, size) {
+  try {
+    const img = await new Request(ICONS[source]).loadImage();
+    const el = parent.addImage(img);
+    el.imageSize = new Size(size, size);
+    el.cornerRadius = 4;
+    parent.addSpacer(6);
+  } catch (e) {}
+}
 let family = config.widgetFamily || "medium";
 if (family === "extraLarge") family = "large";
 const w = new ListWidget();
