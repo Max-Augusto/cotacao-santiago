@@ -227,7 +227,7 @@ if (!best) {
       txt(card, "—", 14, GRAY, false);
     }
   }
-  if (rawFamily === "extraLargePortrait" || rawFamily === "extraLarge") {
+  { // espaço extra do grande/gigante
     w.addSpacer(14);
     txt(w, "Menor preço diário por pessoa", 14, DARK, true);
     w.addSpacer(6);
