@@ -29,6 +29,7 @@
 .controls button[aria-pressed=true]{background:var(--violet);border-color:var(--violet);color:white}
 .source-options{margin:12px 0;border:1px solid var(--line);border-radius:9px;display:flex;flex-wrap:wrap;gap:8px 12px}
 .source-options label{display:inline-flex;gap:4px;align-items:center}
+.source-swatch{display:block;width:34px;height:10px;flex:none}
 .history-stat{margin-top:12px;padding:10px 12px;border-radius:10px;background:#f5f0ff}
 .history-stat strong{display:block;font-size:21px}
 .chart-wrap{margin-top:8px}
@@ -54,14 +55,14 @@
 'use strict';
 let {runs}=JSON.parse(document.getElementById('data').textContent);
 const sources={
- 'Google Voos':{color:'#5c36cc',tint:'#ede6ff',letter:'G'},
- 'MaxMilhas':{color:'#087c62',tint:'#ddf6ed',letter:'M'},
- 'Smiles':{color:'#a64416',tint:'#ffebdd',letter:'S'},
- 'LATAM':{color:'#af3464',tint:'#fbe6ef',letter:'L'},
- 'Expedia':{color:'#0b3d91',tint:'#e3ecfb',letter:'E'},
- 'KAYAK':{color:'#c2410c',tint:'#ffeadb',letter:'K'},
- 'Vai de Promo':{color:'#047857',tint:'#dcf5ea',letter:'V'},
- 'Skyscanner':{color:'#0369a1',tint:'#e0f2fe',letter:'S'}
+ 'Google Voos':{color:'#5c36cc',chartColor:'#6336bb',dash:'',tint:'#ede6ff',letter:'G'},
+ 'MaxMilhas':{color:'#087c62',chartColor:'#00765c',dash:'10 4',tint:'#ddf6ed',letter:'M'},
+ 'Smiles':{color:'#a64416',chartColor:'#855900',dash:'2 4',tint:'#ffebdd',letter:'S'},
+ 'LATAM':{color:'#af3464',chartColor:'#b3216a',dash:'8 3 2 3',tint:'#fbe6ef',letter:'L'},
+ 'Expedia':{color:'#0b3d91',chartColor:'#153d85',dash:'14 4',tint:'#e3ecfb',letter:'E'},
+ 'KAYAK':{color:'#c2410c',chartColor:'#bd3d12',dash:'5 4',tint:'#ffeadb',letter:'K'},
+ 'Vai de Promo':{color:'#047857',chartColor:'#222a34',dash:'3 3 10 3',tint:'#dcf5ea',letter:'V'},
+ 'Skyscanner':{color:'#0369a1',chartColor:'#00729e',dash:'12 3 2 3 2 3',tint:'#e0f2fe',letter:'S'}
 };
 const money=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n/100);
 const number=n=>Math.round(n).toLocaleString('pt-BR');
@@ -169,7 +170,7 @@ function historySeries(){
  const lastDay=current?dayStamp(current):0;
  const floor=historyDays?lastDay-(historyDays-1)*86400000:-Infinity;
  const inRange=cash.filter(q=>dayStamp(q)>=floor);
- if(historyMode==='compare')return [...compared].map(source=>({source,points:inRange.filter(q=>q.source===source),color:sources[source].color}));
+ if(historyMode==='compare')return [...compared].map(source=>({source,points:inRange.filter(q=>q.source===source),color:sources[source].chartColor,dash:sources[source].dash}));
  const byDay=new Map();
  for(const q of inRange)if(!byDay.has(q.date)||q.cash<byDay.get(q.date).cash)byDay.set(q.date,q);
  return [{source:'Menor preço do dia',points:[...byDay.values()],color:'#5c36cc'}];
@@ -197,14 +198,14 @@ function chart(){
   previousX=tx;
   svg+='<text x="'+tx+'" y="'+(H-12)+'" text-anchor="'+(i===0?'start':last?'end':'middle')+'" fill="#605e74" font-size="13">'+shortDate(Date.parse(d+'T00:00:00Z'))+'</text>';
  }
- for(const {points,color} of series){
+ for(const {points,color,dash} of series){
   const segments=[];
   for(const q of points){
    const segment=segments.at(-1);
    if(!segment||overview&&dayStamp(q)-dayStamp(segment.at(-1))>86400000)segments.push([q]);
    else segment.push(q);
   }
-  for(const segment of segments)if(segment.length>1)svg+='<polyline points="'+segment.map(q=>x(stamp(q)).toFixed(1)+','+y(q.cash/600).toFixed(1)).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round"/>';
+  for(const segment of segments)if(segment.length>1)svg+='<polyline points="'+segment.map(q=>x(stamp(q)).toFixed(1)+','+y(q.cash/600).toFixed(1)).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="2.8" stroke-linejoin="round"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>';
   svg+=points.map(q=>{const label=q.source+' · '+dateTime(q)+' · '+money(q.cash/6)+' por pessoa', cx=x(stamp(q)).toFixed(1), cy=y(q.cash/600).toFixed(1);
    return '<circle cx="'+cx+'" cy="'+cy+'" r="4" fill="'+color+'" stroke="#fff" stroke-width="1.4" pointer-events="none"/><circle class="hit" tabindex="0" role="button" aria-label="'+esc(label)+'" data-tip="'+esc(label)+'" cx="'+cx+'" cy="'+cy+'" r="11" fill="transparent"><title>'+esc(label)+'</title></circle>'}).join('');
  }
@@ -236,6 +237,10 @@ function renderQuotes(){
  document.getElementById('milhas').innerHTML=mileHtml();
  renderHistory();
 }
+function sourceSwatch(source){
+ const {chartColor,dash}=sources[source];
+ return '<svg class="source-swatch" viewBox="0 0 40 10" aria-hidden="true" focusable="false"><line x1="1" y1="5" x2="39" y2="5" stroke="'+chartColor+'" stroke-width="2.8"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/></svg>';
+}
 function renderHistory(){
  const pane=document.getElementById('historico'), focused=document.activeElement?.id;
  const dailyMode=historyMode==='daily', days=historyDays;
@@ -245,7 +250,7 @@ function renderHistory(){
  const last=selected?.at(-1), previous=selected?.at(-2);
  const dayChange=last&&previous?Math.round(last.cash/6)-Math.round(previous.cash/6):null;
  const stats=dailyMode&&last?'<div class="history-stat"><small>Menor preço em '+date(last.date)+'</small><strong>'+money(last.cash/6)+'</strong><small>'+esc(last.source)+(dayChange===null?'':' · '+(dayChange===0?'sem variação':(dayChange<0?'↓ ':'↑ ')+money(Math.abs(dayChange)))+' vs. '+date(previous.date))+'</small></div>':'';
- const selectors=dailyMode?'':'<fieldset class="source-options"><legend>Fontes exibidas</legend>'+available.map((s,i)=>'<label><input id="source-'+i+'" type="checkbox" data-source="'+esc(s)+'" '+(compared.has(s)?'checked':'')+'><span class="dot" style="background:'+sources[s].color+'"></span>'+esc(s)+'</label>').join('')+'</fieldset>';
+ const selectors=dailyMode?'':'<fieldset class="source-options"><legend>Fontes exibidas</legend>'+available.map((s,i)=>'<label><input id="source-'+i+'" type="checkbox" data-source="'+esc(s)+'" '+(compared.has(s)?'checked':'')+'>'+sourceSwatch(s)+esc(s)+'</label>').join('')+'</fieldset>';
  pane.innerHTML='<article class="card chart-card"><h2>Histórico de preços</h2><p class="muted">Em dinheiro por pessoa · ida e volta</p>'
  +'<div class="controls" role="group" aria-label="Visualização">'+button('overview','Visão geral',dailyMode,'data-mode="daily"')+button('comparison','Comparar fontes',!dailyMode,'data-mode="compare"')+'</div>'
  +'<div class="controls" role="group" aria-label="Período">'+[[0,'Todo o período'],[30,'30 dias'],[90,'90 dias']].map(([n,label])=>button('range-'+n,label,days===n,'data-range="'+n+'"')).join('')+'</div>'
