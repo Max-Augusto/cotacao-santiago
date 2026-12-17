@@ -1,0 +1,243 @@
+// Widget Cotação Santiago — Scriptable (iPhone)
+// Design do Figma: pequeno índigo, médio com gráfico, grande com ranking + milhas.
+// Dados: histórico público do repositório Max-Augusto/cotacao-santiago.
+
+const URLS = [
+  "https://raw.githubusercontent.com/Max-Augusto/cotacao-santiago/main/muse-historico.jsonl",
+  "https://raw.githubusercontent.com/Max-Augusto/cotacao-santiago/main/painel-historico.jsonl",
+];
+const PANEL = "https://max-augusto.github.io/cotacao-santiago/";
+const INDIGO = new Color("#21164A");
+const PURPLE = new Color("#5C36CC");
+const DARK = new Color("#261D43");
+const GRAY = new Color("#615970");
+const LILAC = new Color("#DDD0FB");
+const GREEN = new Color("#176047");
+const ORANGE = new Color("#B45309");
+
+async function loadRuns() {
+  const byKey = {};
+  for (const url of URLS) {
+    try {
+      const text = await new Request(url).loadString();
+      for (const line of text.split("\n")) {
+        if (!line.trim()) continue;
+        const run = JSON.parse(line);
+        const key = run.date + "|" + run.slot;
+        if (!byKey[key] || run.time > byKey[key].time) byKey[key] = run;
+      }
+    } catch (e) {}
+  }
+  return Object.values(byKey).sort((a, b) => (a.time < b.time ? -1 : 1));
+}
+
+function brl(v) {
+  return "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function num(v) { return Math.round(v).toLocaleString("pt-BR"); }
+function fmtTime(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) +
+    " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+function txt(parent, s, size, color, bold) {
+  const t = parent.addText(s);
+  t.font = bold ? Font.boldSystemFont(size) : Font.systemFont(size);
+  t.textColor = color;
+  t.minimumScaleFactor = 0.7;
+  t.lineLimit = 1;
+  return t;
+}
+
+const runs = await loadRuns();
+const last = runs[runs.length - 1];
+
+// Último válido por fonte+modalidade
+const latest = {};
+for (const run of runs) {
+  for (const o of run.offers || []) {
+    const k = o.source + "|" + o.mode;
+    if (!latest[k] || run.time > latest[k].time) latest[k] = { ...o, time: run.time };
+  }
+}
+const cashOffers = Object.values(latest)
+  .filter(o => o.mode === "cash" && o.cash > 0)
+  .sort((a, b) => a.cash - b.cash);
+const best = cashOffers[0];
+const smiles = latest["Smiles|miles"];
+const latam = latest["LATAM|miles"];
+
+// Menor preço diário por pessoa (gráfico do médio)
+const daily = {};
+for (const run of runs) {
+  for (const o of run.offers || []) {
+    if (o.mode === "cash" && o.cash > 0) {
+      const pp = o.cash / 600;
+      if (!daily[run.date] || pp < daily[run.date]) daily[run.date] = pp;
+    }
+  }
+}
+const days = Object.keys(daily).sort().slice(-14);
+
+function chartImage(width, height) {
+  const ctx = new DrawContext();
+  ctx.size = new Size(width, height);
+  ctx.opaque = false;
+  ctx.respectScreenScale = true;
+  if (days.length < 2) return ctx.getImage();
+  const vals = days.map(d => daily[d]);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const range = (max - min) || 1;
+  const pad = 6;
+  const pts = vals.map((v, i) => new Point(
+    pad + (i * (width - 2 * pad)) / (vals.length - 1),
+    pad + (1 - (v - min) / range) * (height - 2 * pad)
+  ));
+  // área
+  const area = new Path();
+  area.move(pts[0]);
+  pts.slice(1).forEach(p => area.addLine(p));
+  area.addLine(new Point(pts[pts.length - 1].x, height));
+  area.addLine(new Point(pts[0].x, height));
+  area.closeSubpath();
+  ctx.setFillColor(new Color("#5C36CC", 0.15));
+  ctx.addPath(area);
+  ctx.fillPath();
+  // linha
+  const line = new Path();
+  line.move(pts[0]);
+  pts.slice(1).forEach(p => line.addLine(p));
+  ctx.setStrokeColor(PURPLE);
+  ctx.setLineWidth(2.5);
+  ctx.addPath(line);
+  ctx.strokePath();
+  // pontos
+  for (const p of [pts[0], pts[pts.length - 1]]) {
+    ctx.setFillColor(PURPLE);
+    ctx.fillEllipse(new Rect(p.x - 3.5, p.y - 3.5, 7, 7));
+  }
+  return ctx.getImage();
+}
+
+let family = config.widgetFamily || "medium";
+if (family === "extraLarge") family = "large";
+const w = new ListWidget();
+w.url = PANEL;
+w.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
+
+if (!best) {
+  w.backgroundColor = INDIGO;
+  txt(w, "CNF → SCL", 14, Color.white(), true);
+  txt(w, "Sem cotação disponível", 13, LILAC, false);
+} else if (family === "small") {
+  w.backgroundColor = INDIGO;
+  w.setPadding(14, 14, 14, 14);
+  txt(w, "CNF → SCL", 15, Color.white(), true);
+  w.addSpacer(4);
+  txt(w, "Menor preço por pessoa", 11, LILAC, false);
+  const p = txt(w, brl(best.cash / 600), 30, Color.white(), true);
+  p.minimumScaleFactor = 0.55;
+  txt(w, best.source, 14, Color.white(), true);
+  w.addSpacer();
+  txt(w, fmtTime(best.time), 11, LILAC, true);
+} else if (family === "large") {
+  w.backgroundColor = Color.white();
+  w.setPadding(16, 16, 16, 16);
+  const head = w.addStack();
+  txt(head, "Confins → Santiago", 18, DARK, true);
+  head.addSpacer();
+  txt(head, "16–26 jul 2027", 12, GRAY, false);
+  w.addSpacer(10);
+  const hero = w.addStack();
+  hero.layoutVertically();
+  hero.backgroundColor = INDIGO;
+  hero.cornerRadius = 16;
+  hero.setPadding(12, 14, 12, 14);
+  const hrow = hero.addStack();
+  txt(hrow, "Menor preço por pessoa", 12, LILAC, false);
+  hrow.addSpacer();
+  txt(hrow, fmtTime(best.time), 11, new Color("#FDBA74"), true);
+  const hp = txt(hero, brl(best.cash / 600), 36, Color.white(), true);
+  hp.minimumScaleFactor = 0.6;
+  const hrow2 = hero.addStack();
+  txt(hrow2, best.source, 14, Color.white(), true);
+  hrow2.addSpacer();
+  txt(hrow2, brl(best.cash / 100) + " p/ 6", 13, LILAC, false);
+  w.addSpacer(12);
+  txt(w, "Menores preços por pessoa", 14, DARK, true);
+  w.addSpacer(4);
+  for (const o of cashOffers.slice(1, 4)) {
+    const row = w.addStack();
+    txt(row, o.source + " · " + fmtTime(o.time), 13, DARK, true);
+    row.addSpacer();
+    txt(row, brl(o.cash / 600), 13, DARK, true);
+    w.addSpacer(5);
+  }
+  w.addSpacer(6);
+  const milesRow = w.addStack();
+  milesRow.spacing = 8;
+  for (const [name, o] of [["Smiles", smiles], ["LATAM", latam]]) {
+    const card = milesRow.addStack();
+    card.layoutVertically();
+    card.backgroundColor = new Color("#F5F1FD");
+    card.cornerRadius = 12;
+    card.setPadding(8, 10, 8, 10);
+    txt(card, name + " · estimativa", 12, DARK, true);
+    if (o) {
+      txt(card, num(o.miles / 6) + " milhas/pessoa", 13, DARK, true);
+      txt(card, num(o.miles) + " p/6" + (o.cash ? " + " + brl(o.cash / 600) + "/pess." : ""), 11, GRAY, false);
+    } else {
+      txt(card, "—", 14, GRAY, false);
+    }
+  }
+  w.addSpacer();
+  const foot = w.addStack();
+  txt(foot, "Atualizado · " + fmtTime(last.time), 11, GRAY, false);
+  foot.addSpacer();
+  txt(foot, "Ver painel ↗", 12, PURPLE, true);
+} else {
+  // médio
+  w.backgroundColor = Color.white();
+  w.setPadding(14, 16, 14, 16);
+  const cols = w.addStack();
+  const left = cols.addStack();
+  left.layoutVertically();
+  txt(left, "CNF → SCL", 15, PURPLE, true);
+  txt(left, "Menor preço por pessoa", 11, GRAY, false);
+  const p = txt(left, brl(best.cash / 600), 30, DARK, true);
+  p.minimumScaleFactor = 0.55;
+  txt(left, best.source, 14, DARK, true);
+  left.addSpacer();
+  txt(left, "Tarifa de " + fmtTime(best.time), 11, ORANGE, true);
+  cols.addSpacer(14);
+  const right = cols.addStack();
+  right.layoutVertically();
+  txt(right, "Menor preço diário", 13, DARK, true);
+  if (days.length >= 2) {
+    const diff = daily[days[days.length - 1]] - daily[days[days.length - 2]];
+    const label = diff === 0 ? "Sem variação por pessoa"
+      : (diff < 0 ? "↓ " : "↑ ") + brl(Math.abs(diff)) + " por pessoa vs. ontem";
+    txt(right, label, 11, diff < 0 ? GREEN : GRAY, true);
+  }
+  right.addSpacer(4);
+  const img = right.addImage(chartImage(150, 64));
+  img.imageSize = new Size(150, 64);
+  if (days.length >= 2) {
+    const drow = right.addStack();
+    txt(drow, days[0].slice(8) + "/" + days[0].slice(5, 7), 10, GRAY, false);
+    drow.addSpacer();
+    const ld = days[days.length - 1];
+    txt(drow, ld.slice(8) + "/" + ld.slice(5, 7), 10, GRAY, false);
+  }
+}
+
+if (config.runsInWidget) {
+  Script.setWidget(w);
+} else if (family === "small") {
+  await w.presentSmall();
+} else if (family === "large") {
+  await w.presentLarge();
+} else {
+  await w.presentMedium();
+}
+Script.complete();
