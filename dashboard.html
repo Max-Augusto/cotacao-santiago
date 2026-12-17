@@ -58,6 +58,24 @@
 .hero .quote-time{margin-top:7px;background:rgba(255,255,255,.14);color:#fff}
 .hero .quote-time.stale{background:#f59e0b;color:#21164a}
 .miles-block .quote-time{margin:2px 0 4px}
+
+/* Cartões reorganizados (17/12/2026, hierarquia aprovada por Max) */
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.source-id{display:flex;align-items:center;gap:10px;min-width:0}
+.source-id strong{font-size:16px;letter-spacing:-.01em}
+.icon-wrap{position:relative;width:36px;height:36px;flex:none;border-radius:10px;display:grid;place-items:center;font-size:17px;font-weight:800;overflow:hidden}
+.icon-wrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:5px}
+.card-top .quote-time{margin-top:0}
+.price-main{font-size:28px;font-weight:800;letter-spacing:-.04em;line-height:1.15;margin-top:10px}
+.price-main span{font-size:13px;font-weight:650;color:var(--muted);letter-spacing:0}
+.price-total{font-size:15px;font-weight:700;margin-top:2px}
+.price-line{margin-top:2px}
+.quote-card .change,.miles-card .change{margin-top:10px}
+.quote-card .offer-link,.miles-card .offer-link{margin-top:12px}
+.hero .card-top{width:100%}
+.hero .icon-wrap{background:rgba(255,255,255,.14)}
+.hero .source-id strong{color:#fff}
+.mixed-line{margin-top:8px;padding:8px 10px;border-radius:9px;background:#f1edfb;color:#3d2a7a;font-size:13px;font-weight:650}
 </style>
 </head>
 <body><main>
@@ -78,14 +96,14 @@
 'use strict';
 let {runs}=JSON.parse(document.getElementById('data').textContent);
 const sources={
- 'Google Voos':{color:'#5c36cc',chartColor:'#6336bb',overlayColor:'#7924a8',tint:'#ede6ff',letter:'G'},
- 'MaxMilhas':{color:'#087c62',chartColor:'#00765c',overlayColor:'#008449',tint:'#ddf6ed',letter:'M'},
- 'Smiles':{color:'#a64416',chartColor:'#855900',overlayColor:'#927000',tint:'#ffebdd',letter:'S'},
- 'LATAM':{color:'#af3464',chartColor:'#b3216a',overlayColor:'#cd245e',tint:'#fbe6ef',letter:'L'},
- 'Expedia':{color:'#0b3d91',chartColor:'#153d85',overlayColor:'#18386f',tint:'#e3ecfb',letter:'E'},
- 'KAYAK':{color:'#c2410c',chartColor:'#bd3d12',overlayColor:'#c84e19',tint:'#ffeadb',letter:'K'},
- 'Vai de Promo':{color:'#047857',chartColor:'#222a34',overlayColor:'#242424',tint:'#dcf5ea',letter:'V'},
- 'Skyscanner':{color:'#0369a1',chartColor:'#00729e',overlayColor:'#007cb6',tint:'#e0f2fe',letter:'S'}
+ 'Google Voos':{color:'#5c36cc',chartColor:'#6336bb',overlayColor:'#7924a8',tint:'#ede6ff',letter:'G',domain:'google.com'},
+ 'MaxMilhas':{color:'#087c62',chartColor:'#00765c',overlayColor:'#008449',tint:'#ddf6ed',letter:'M',domain:'maxmilhas.com.br'},
+ 'Smiles':{color:'#a64416',chartColor:'#855900',overlayColor:'#927000',tint:'#ffebdd',letter:'S',domain:'smiles.com.br'},
+ 'LATAM':{color:'#af3464',chartColor:'#b3216a',overlayColor:'#cd245e',tint:'#fbe6ef',letter:'L',domain:'latamairlines.com'},
+ 'Expedia':{color:'#0b3d91',chartColor:'#153d85',overlayColor:'#18386f',tint:'#e3ecfb',letter:'E',domain:'expedia.com.br'},
+ 'KAYAK':{color:'#c2410c',chartColor:'#bd3d12',overlayColor:'#c84e19',tint:'#ffeadb',letter:'K',domain:'kayak.com.br'},
+ 'Vai de Promo':{color:'#047857',chartColor:'#222a34',overlayColor:'#242424',tint:'#dcf5ea',letter:'V',domain:'vaidepromo.com.br'},
+ 'Skyscanner':{color:'#0369a1',chartColor:'#00729e',overlayColor:'#007cb6',tint:'#e0f2fe',letter:'S',domain:'skyscanner.com.br'}
 };
 const money=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n/100);
 const number=n=>Math.round(n).toLocaleString('pt-BR');
@@ -102,7 +120,7 @@ let latestCash=Object.keys(sources).map(s=>cash.filter(q=>q.source===s).at(-1)).
 function daily(q){return q?.run===runKey(current)}
 function sourceStatus(s){return current?.status?.[s]||'Sem cotação automática registrada.'}
 const safeLink=u=>typeof u==='string'&&u.startsWith('https://')?u:'';
-function offerLink(q, hero=false){const u=safeLink(q?.url);if(!u)return '';const offer=q.link_type==='offer'||(q.link_type!=='search'&&/oferta/.test(q.detail||'')&&!/link da busca/.test(q.detail||''));const action=offer?'Ver oferta':'Buscar voos';const label=(hero?action+' no '+q.source:action)+' \u2197';return '<a class="offer-link" href="'+esc(u)+'" target="_blank" rel="noreferrer" aria-label="'+esc(hero?label:label+' em '+q.source)+' (abre em nova aba)">'+esc(label)+'</a><small class="link-note">'+(offer?'Abre o itinerário cotado.':'Abre a busca da fonte. Confira os preços disponíveis.')+'</small>'}
+function offerLink(q, hero=false){const u=safeLink(q?.url);if(!u)return '';const offer=q.link_type==='offer'||(q.link_type!=='search'&&/oferta/.test(q.detail||'')&&!/link da busca/.test(q.detail||''));const action=offer?'Ver oferta':'Buscar voos';const label=(hero?action+' no '+q.source:action)+' \u2197';return '<a class="offer-link" href="'+esc(u)+'" target="_blank" rel="noreferrer" aria-label="'+esc(hero?label:label+' em '+q.source)+' (abre em nova aba)">'+esc(label)+'</a>'}
 const redemptionSources=['Smiles','LATAM'];
 const retailMiles={
  Smiles:{cents:8000,url:'https://www.smiles.com.br/portal/campanhas/comprademilhas-350-20261207',terms:'sem bônus'},
@@ -118,7 +136,7 @@ function quoteChange(q){
  const change=(value,label)=>value===0?'':(value<0?'↓ ':'↑ ')+label+' '+(value<0?'a menos':'a mais');
  const parts=[change(milesDelta,number(Math.abs(milesDelta))+' milhas'),change(cashDelta,money(Math.abs(cashDelta)))].filter(Boolean);
  const tone=cashDelta<=0&&milesDelta<=0&&parts.length?'down':cashDelta>=0&&milesDelta>=0&&parts.length?'up':'none';
- return '<small class="change '+tone+'">'+(parts.join(' · ')||'Sem variação')+' <span>vs. '+dateTime(older)+'</span></small>';
+ return '<small class="change '+tone+'">'+(parts.length?parts.join(' · ')+' por pessoa':'Sem variação')+' <span>vs. '+dateTime(older)+'</span></small>';
 }
 function quoteMeta(q){
  return (q.confirmed?'':'Estimativa · ')+(daily(q)?'':'Último válido · ')+dateTime(q)+' · '+taxLabel(q);
@@ -128,41 +146,51 @@ function quoteTime(q){
  const stale=!daily(q);
  return '<span class="quote-time'+(stale?' stale':'')+'">'+(stale?'Último válido · ':'Cotação · ')+dateTime(q)+'</span>';
 }
-function milesBlock(q,title){
+function milesBlock(q,title,mixed){
  if(!q)return '';
- return '<div class="miles-block"><div class="miles-tag">'+title+'</div>'+quoteTime(q)
- +'<div class="miles-main">'+number(q.miles/6)+' milhas</div>'
- +'<small>'+money((q.cash||0)/6)+' em reais por pessoa · '+esc(quoteMeta(q))+'</small>'
- +'<small class="total">'+number(q.miles)+' milhas + '+money(q.cash||0)+' para os seis'+(q.confirmed?'':' (estimativa)')+'</small>'
+ return '<div class="miles-block"><div class="miles-tag">'+title+'</div>'
+ +'<div class="price-main">'+number(q.miles)+' milhas <span>p/ 6</span></div>'
+ +'<div class="price-total">'+number(q.miles/6)+' milhas por pessoa</div>'
+ +'<small class="price-line">ida e volta'+(q.cash?' · + '+money(q.cash/6)+' em reais por pessoa':'')+' · '+taxLabel(q)+(q.confirmed?'':' · estimativa')+'</small>'
+ +(mixed?'<div class="mixed-line">Milhas + dinheiro: '+number(mixed.miles)+' milhas + '+money(mixed.cash||0)+' p/ 6'+(mixed.confirmed?'':' (estimativa)')+'</div>':'')
  +quoteChange(q)+'</div>';
 }
 function cashValue(q){
- return '<div class="value"><div class="money">'+money(q.cash/6)+'</div><small>por pessoa</small><small class="total">'+money(q.cash)+' para os seis'+(q.confirmed?'':' (estimativa)')+'</small></div>';
+ return '<div class="price-main">'+money(q.cash/6)+' <span>por pessoa</span></div>'
+ +'<div class="price-total">'+money(q.cash)+' para os seis'+(q.confirmed?'':' (estimativa)')+'</div>'
+ +'<small class="price-line">ida e volta · '+taxLabel(q)+'</small>';
 }
-function sourceHead(s,detail=''){
+function sourceIcon(s){
  const style=sources[s];
- return '<div class="head"><span class="initial" style="background:'+style.tint+';color:'+style.color+'">'+style.letter+'</span><div><strong>'+s+'</strong>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</div></div>';
+ return '<span class="icon-wrap" style="background:'+style.tint+';color:'+style.color+'">'+style.letter
+ +'<img src="https://www.google.com/s2/favicons?domain='+style.domain+'&sz=64" alt="" loading="lazy" onerror="this.remove()"></span>';
+}
+function sourceHead(s,detail='',q=null){
+ return '<div class="card-top"><div class="source-id">'+sourceIcon(s)+'<div><strong>'+s+'</strong>'
+ +(detail?'<small>'+esc(detail)+'</small>':'')+'</div></div>'+(q?quoteTime(q):'')+'</div>';
 }
 function redemptionCard(s,compact){
  const miles=latest(s,'miles'), mixed=latest(s,'mixed');
  const q=latestCash.find(x=>x.source===s)||latest(s,'cash');
- const redemption=compact?(miles?milesBlock(miles,'Só milhas'):milesBlock(mixed,'Milhas + dinheiro')):milesBlock(miles,'Só milhas')+milesBlock(mixed,'Milhas + dinheiro');
+ const redemption=compact?(miles?milesBlock(miles,'Só milhas',mixed):milesBlock(mixed,'Milhas + dinheiro')):milesBlock(miles,'Só milhas')+milesBlock(mixed,'Milhas + dinheiro');
  const shownCash=compact&&q&&(daily(q)||!redemption);
  const primary=compact?(miles||mixed):(miles?.url&&mixed?.url?(miles.run>=mixed.run?miles:mixed):(miles?.url?miles:mixed));
- return '<article class="card miles-card">'+sourceHead(s,!redemption&&!shownCash?sourceStatus(s):'')
- +(shownCash?'<div class="between"><small>'+esc(quoteMeta(q))+'</small>'+cashValue(q)+'</div>'+quoteTime(q)+quoteChange(q)+offerLink(q):'')
- +redemption+offerLink(primary)+'</article>';
+ const headQ=shownCash?q:(miles||mixed||q);
+ return '<article class="card miles-card">'+sourceHead(s,!redemption&&!shownCash?sourceStatus(s):'',headQ)
+ +(shownCash?cashValue(q)+quoteChange(q):'')
+ +redemption+offerLink(primary||q)+'</article>';
 }
 function cashHtml(){
  const best=[...latestCash].sort((a,b)=>a.cash-b.cash)[0];
  const ranked=Object.keys(sources).filter(s=>!redemptionSources.includes(s)).map(s=>[s,latestCash.find(q=>q.source===s)||latest(s,'cash')])
   .sort((a,b)=>(a[1]?.cash??Infinity)-(b[1]?.cash??Infinity));
- return '<div class="hero"><span class="muted">Menor preço por pessoa</span><strong class="big">'+(best?money(best.cash/6):'Sem cotação atual')+'</strong>'
- +'<span class="muted">'+(best?esc(best.source)+' · '+money(best.cash)+' para os seis':'Os resultados aparecem depois da primeira consulta válida.')+'</span>'
- +(best?quoteTime(best)+offerLink(best,true)+quoteChange(best):'')+'</div>'
+ return '<div class="hero">'+(best?sourceHead(best.source,'Menor preço',best):'<span class="muted">Menor preço</span>')
+ +'<strong class="big">'+(best?money(best.cash/6):'Sem cotação atual')+'</strong>'
+ +'<span class="muted">'+(best?'por pessoa · '+money(best.cash)+' para os seis · ida e volta · '+taxLabel(best):'Os resultados aparecem depois da primeira consulta válida.')+'</span>'
+ +(best?quoteChange(best)+offerLink(best,true):'')+'</div>'
  +'<h2 class="section-label">Em dinheiro</h2><div class="list">'+ranked.map(([s,q])=>'<article class="card quote-card">'
- +'<div class="between">'+sourceHead(s,q?quoteMeta(q):sourceStatus(s))+(q?cashValue(q):'')+'</div>'
- +(q?'<div class="quote-actions">'+quoteTime(q)+quoteChange(q)+offerLink(q)+'</div>':'')+'</article>').join('')+'</div>'
+ +sourceHead(s,q?'':sourceStatus(s),q)
+ +(q?cashValue(q)+quoteChange(q)+offerLink(q):'')+'</article>').join('')+'</div>'
  +'<h2 class="section-label redemption-heading">Resgates em milhas</h2><div class="list">'+redemptionSources.map(s=>redemptionCard(s,true)).join('')+'</div>';
 }
 function equivalentCosts(){
