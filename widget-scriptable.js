@@ -138,7 +138,8 @@ async function addIcon(parent, source, size) {
     parent.addSpacer(6);
   } catch (e) {}
 }
-let family = config.widgetFamily || "medium";
+const rawFamily = config.widgetFamily || "medium";
+let family = rawFamily;
 if (family !== "small" && family !== "medium") family = "large";
 const w = new ListWidget();
 w.url = PANEL;
@@ -224,6 +225,32 @@ if (!best) {
       txt(card, num(o.miles) + " p/6" + (o.cash ? " + " + brl(o.cash / 600) + "/pess." : ""), 11, GRAY, false);
     } else {
       txt(card, "—", 14, GRAY, false);
+    }
+  }
+  if (rawFamily === "extraLargePortrait" || rawFamily === "extraLarge") {
+    w.addSpacer(14);
+    txt(w, "Menor preço diário por pessoa", 14, DARK, true);
+    w.addSpacer(6);
+    const img = w.addImage(chartImage(320, 110));
+    img.imageSize = new Size(320, 110);
+    if (days.length >= 2) {
+      const drow = w.addStack();
+      txt(drow, days[0].slice(8) + "/" + days[0].slice(5, 7), 11, GRAY, false);
+      drow.addSpacer();
+      const ld = days[days.length - 1];
+      txt(drow, ld.slice(8) + "/" + ld.slice(5, 7), 11, GRAY, false);
+    }
+    w.addSpacer(14);
+    txt(w, "Todas as fontes · por pessoa", 14, DARK, true);
+    w.addSpacer(4);
+    for (const o of cashOffers.slice(4)) {
+      const row = w.addStack();
+      row.centerAlignContent();
+      await addIcon(row, o.source, 18);
+      txt(row, o.source + " · cotação · " + fmtTime(o.time), 13, DARK, true);
+      row.addSpacer();
+      txt(row, brl(o.cash / 600), 13, DARK, true);
+      w.addSpacer(5);
     }
   }
   w.addSpacer();
