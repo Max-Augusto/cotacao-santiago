@@ -110,3 +110,27 @@ Registro pedido por Max em 16/12/2026. Atualizar este arquivo a cada etapa: marc
 - [x] **Falha da execução agendada #58 (17/12/2026 12:44):** passo de consulta passou; falhou o push de "Registrar dashboard e histórico" porque a main avançou no meio da execução (colisão de push), job publicar ignorado, nada foi ao ar naquela execução. Evitar push na main enquanto a coleta agendada do Actions roda.
 
 - [x] **Figma alinhado aos widgets do Scriptable:** a página **Widgets · iPhone** reúne os quatro formatos atuais (pequeno, médio, grande e gigante). Os ícones das fontes foram recriados a partir das capturas da implementação no iPhone. O protótipo anterior foi movido para **Arquivo · Rascunhos**. [Abrir a página atualizada no Figma](https://www.figma.com/design/2OmFkz78pY0EUzlw6Ktm0f/Santiago-em-fam%C3%ADlia-%E2%80%94-Painel-de-passagens?node-id=67-214).
+
+
+## 17/12/2026 — Auditoria completa (pedido de Max)
+
+Veredito: **não está 100%**. Menor preço confirmado correto (Skyscanner R$ 2.479,17/pessoa), mas há erros de dados, fusão de coletas e regras divergentes entre painel, Space e widget.
+
+### P1 — Erros confirmados
+- [ ] Coletas do mesmo turno se sobrescrevem (fusão por `date+slot`, última vence): 17/12 turno 12h 12:05 apagada pela 16:52; 18h #67 (18:03) e #68 (18:17) viraram uma só; idem coletas de 16/12 e 17/12 07:45. Correção: append por execução com `quoted_at`+`execution_id` por oferta; turno vira rótulo; recuperar 12:05/18:03 dos JSONs salvos.
+- [ ] Preço velho com horário novo: turno 00h de 17/12 com time 06:30 (slot incoerente) só Google R$ 17.149 fundido ao turno 00:01 exibe 10 ofertas como "Cotação · 06:30" com 7 fontes sem cotar. Correção: horário real por oferta, selo Último válido, parcial pré-fusão.
+- [ ] LATAM estimativa R$ 9.657,42 p/6 (18:17, `confirmed=false`) é valor errado (parece um trecho × 6); painel exclui do hero, cartão da Space exibe como principal com queda falsa; widget exibiu como menor preço até a correção de 17/12 (só confirmados). Correção: regra única de estimativa nas três superfícies + quarentena de outlier na ingestão.
+- [ ] "Sem variação" mascara movimento quando rótulo de taxas muda (Google −R$ 445,17/pessoa escondido; Expedia +R$ 173,38/pessoa). Correção: delta sempre visível com ressalva de taxas.
+- [ ] Google 18:17 R$ 19.012 confirmado sem validação (salto de R$ 14.478) e Expedia 18:17 R$ 18.051 é valor de lista, não do resumo. Correção: plausibilidade vs. coleta anterior/mediana; outlier como estimativa até reconferir.
+
+### P2 — Inconsistências
+- [ ] `confirmed`/`taxes` inconsistentes para o mesmo valor (Smiles true/false/true; KAYAK/Expedia taxas alternando).
+- [ ] Links degradados entre coletas (Skyscanner oferta→busca, KAYAK sem `sort=price_a`, Google sem locale/moeda, Expedia sem ordenação); registros antigos com URLs genéricas. Sem link de sessão vazado.
+- [ ] Valores idênticos centavo a centavo entre coletas indistinguíveis de cópia (sem proveniência por oferta).
+- [ ] Space ≠ painel: botão "Widget iPhone" só no painel (carregador v5 embutido = arquivo local, conferido); Space com cache 30 min sem `fetchedAt` e regras de estimativa próprias. Widget Scriptable publicado = local.
+- [ ] Três relógios no mesmo turno (cron Actions+SerpAPI, coletas Muse, manuais: #65 16:37, #67/#68 18h); push sem rebase já causou falha #58; `combine()` prefere confirmado antigo a estimativa nova e redata o turno.
+
+### P3 — Riscos
+- [ ] Validação frouxa na Space; frescor invisível (cache sem horário de leitura); milheiro oficial sem validade; este arquivo com itens históricos superados sem marca.
+
+Ordem sugerida de correção: (1) proveniência por oferta + append; (2) regra única de estimativa; (3) validação/quarentena na ingestão; (4) variação com delta; (5) parcial pré-fusão + `fetchedAt`; (6) testes de regressão com os casos reais exigindo mesmo menor preço/horários/variações em painel, Space e widget.
