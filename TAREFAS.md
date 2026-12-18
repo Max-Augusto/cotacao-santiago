@@ -166,3 +166,19 @@ Ordem sugerida de correção: (1) proveniência por oferta + append; (2) regra �
 - [ ] **Fontes diretas do runner:** precisa corrigir ou complementar as outras sete. MaxMilhas: TimeoutError aguardando valor total para seis nas três variantes; Smiles: TimeoutError ao selecionar tarifa nos dois trechos; LATAM: TimeoutError aguardando resultados da ida em dinheiro, milhas requer login; Expedia, KAYAK, Vai de Promo e Skyscanner: sem preço explícito verificável na etapa de leitura. Não foram inventados valores nem reaproveitados como novos.
 - [x] **GitHub Pages:** conferido o registro das 08:39, selo “Consulta parcial · 1 de 8” e lista das sete fontes que falharam. Menor válido do painel continuou Skyscanner R$ 2.461,50/pessoa (R$ 14.769,00 para seis), marcado “Último válido · 18/12/2026 06:29”, com taxas estimadas. O histórico preservou os horários reais.
 - [ ] **Muse complementar:** aba disponível nesta sessão é da conta anterior (conversa de migração de 16/12). A conta principal não estava aberta, portanto não houve nova coleta pelo Muse nesta validação. Não alterar/agendar a conta anterior. A verificação física dos widgets continua pendente.
+
+## 18/12/2026 — Validação complementar na conta principal do Muse
+
+- [x] Após Max abrir a conta principal, solicitada coleta nova nas oito fontes em paralelo, somente leitura, com publicação via `muse_json`. [Execução #79](https://github.com/Max-Augusto/cotacao-santiago/actions/runs/50300095150) concluída: jobs cotar e publicar com sucesso. Registro `muse-historico.jsonl` às 09:57, 8/8 fontes cotadas, 10 ofertas.
+- Google Voos (cash): R$ 14.375,00 para seis; confirmado; Muse · taxas incluídas · link da busca.
+- Skyscanner (cash): R$ 14.769,00 para seis; confirmado; Muse · taxas incluídas · oferta.
+- KAYAK (cash): R$ 14.905,00 para seis; confirmado; Muse · taxas não informadas · link da busca.
+- Expedia (cash): R$ 17.337,96 para seis; confirmado; Muse · taxas incluídas · link da busca.
+- MaxMilhas (cash): R$ 19.521,08 para seis; confirmado; Muse · taxas incluídas · link da busca.
+- Vai de Promo (cash): R$ 21.109,94 para seis; confirmado; Muse · taxas incluídas · link da busca.
+- Smiles (miles): 996.000 milhas + R$ 1.665,78 para seis; confirmado; Muse · taxas incluídas · link da busca.
+- Smiles (mixed): 498.000 milhas + R$ 10.605,78 para seis; confirmado; Muse · taxas incluídas · link da busca.
+- LATAM (miles): 585.684 milhas + R$ 1.810,14 para seis; estimativa; Muse · taxas incluídas · link da busca · estimativa para seis.
+- LATAM (mixed): 292.842 milhas + R$ 13.230,96 para seis; estimativa; Muse · taxas incluídas · link da busca · estimativa para seis.
+- [x] Conferido diretamente no [GitHub Pages](https://max-augusto.github.io/cotacao-santiago/): consulta completa 18/12/2026 09:57, oito cartões com hora atual, Google Voos R$ 2.395,83/pessoa (R$ 14.375,00 para seis), Skyscanner com link da oferta, LATAM marcada como estimativa. A variação do Google foi −R$ 330,00/pessoa frente à consulta parcial das 08:39, com ressalva de diferença de taxas. O registro publicado contém as 10 ofertas.
+- [x] Conclusão: fluxo Muse → Actions → histórico → Pages validado com todas as fontes. A coleta direta no runner segue parcial, conforme execução #78; ela só obteve Google Voos e não substitui a coleta do Muse. A validação física do widget continua pendente.
