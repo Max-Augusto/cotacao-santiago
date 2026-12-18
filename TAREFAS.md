@@ -144,4 +144,8 @@ Ordem sugerida de correção: (1) proveniência por oferta + append; (2) regra �
 - [x] Parcial pré-fusão indicada; `fetchedAt` emitido pelo gerador e exibido no painel/widget.
 - [x] Testes de regressão `test_regressao.py` (9/9) + simulações painel (27) e widget (19) com casos reais.
 - [ ] Workflow: push com rebase+retry preparado, mas o conector não tem permissão para alterar `.github/workflows/cotacao.yml` — aplicar via navegador logado.
-- [ ] Publicar painel com `render_only=true` e conferir; recuperar coletas perdidas 12:05/18:03 de 17/12 (janela de reimportação exige ajuste).
+- [x] Painel publicado com `render_only=true` (execução #75, 18/12/2026 08:14) e conferido no ar: selo de parcial, Último válido por fonte, horário de leitura.
+- [x] Space realinhada com as regras da auditoria + botão "Widget iPhone" (18/12/2026).
+- [ ] Recuperar coletas perdidas 12:05/18:03 de 17/12 (janela de reimportação exige ajuste).
+- [ ] Conferir widget grande/gigante no aparelho com os selos novos.
+- [ ] Botão "Widget iPhone" corrigido em 18/12/2026: `WIDGET_CODE` estava duplicado/corrompido e quebrava o script da página (toque sem efeito no celular); execução #74.
