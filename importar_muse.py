@@ -96,60 +96,24 @@ def _offer_quoted_at(offer, run):
 
 
 def combine(base, muse):
-    """Funde coletas do mesmo date+slot para exibição, sem redatar.
+    """Preserva cada execução e horário por oferta para exibição histórica.
 
-    - Cada oferta mantém quoted_at da sua coleta de origem (registros
-      antigos sem quoted_at herdam o time do próprio registro, nunca o da
-      coleta mais nova).
-    - status/partial são os da coleta MAIS RECENTE do turno (parcial
-      pré-fusão): fonte que não cotou na última coleta não aparece como
-      cotada só porque uma coleta anterior do turno tinha oferta dela.
-    - Por fonte+modalidade vale a oferta mais recente; se a mais recente é
-      estimativa e existe confirmada anterior, as duas ficam (estimativa
-      não apaga nem substitui a confirmada, e menor_preco_confirmado a
-      ignora).
-    - ``executions`` lista time/execution_id de cada coleta fundida, para o
-      painel mostrar que houve mais de uma execução no turno.
+    A interface resolve o último válido por fonte/modalidade a partir do
+    histórico integral. O status da rodada atual vem somente daquela execução.
     """
-    groups = {}
-    for row in [*base, *muse]:
-        groups.setdefault(time_key(row), []).append(row)
     combined = []
-    for key in sorted(groups):
-        rows = sorted(groups[key], key=lambda r: r.get("time", ""))
-        latest = rows[-1]
-        # Mais recente por (fonte, modalidade, confirmed): assim estimativa
-        # nova coexiste com confirmada antiga em vez de substituí-la.
-        best = {}
-        for row in rows:
-            for offer in row.get("offers", []):
-                stamped = {**offer, "quoted_at": _offer_quoted_at(offer, row)}
-                identity = (offer["source"], offer["mode"], bool(offer.get("confirmed")))
-                old = best.get(identity)
-                if not old or stamped["quoted_at"] >= old["quoted_at"]:
-                    best[identity] = stamped
-        # Se há confirmada e estimativa da MESMA coleta mais recente, ambas
-        # são daquela coleta; se a estimativa é antiga e já há confirmada
-        # mais nova da mesma fonte+modalidade, a estimativa velha sai.
-        offers = []
-        for (source, mode, confirmed), offer in best.items():
-            if not confirmed:
-                newer_confirmed = best.get((source, mode, True))
-                if newer_confirmed and newer_confirmed["quoted_at"] > offer["quoted_at"]:
-                    continue
-            offers.append(offer)
-        offers.sort(key=lambda q: (q["source"], q["mode"], not q.get("confirmed")))
-        status = dict(latest.get("status", {}))
-        quoted_sources = {s for s, m in status.items() if "Cotado" in str(m)}
-        merged = {**latest,
-                  "time": latest.get("time", ""),
-                  "status": status,
-                  "partial": len(quoted_sources) < len(HOSTS),
-                  "executions": [{"time": r.get("time", ""),
-                                  "execution_id": r.get("execution_id")}
-                                 for r in rows],
-                  "offers": offers}
-        combined.append(merged)
+    for row in sorted([*base, *muse], key=lambda r: (r.get("time", ""), str(r.get("execution_id", "")))):
+        if is_exact_duplicate(row, combined):
+            continue
+        status = dict(row.get("status", {}))
+        quoted_sources = {s for s, message in status.items() if "Cotado" in str(message)}
+        combined.append({**row,
+                         "status": status,
+                         "partial": len(quoted_sources) < len(HOSTS),
+                         "executions": [{"time": row.get("time", ""),
+                                         "execution_id": row.get("execution_id")}],
+                         "offers": [{**offer, "quoted_at": _offer_quoted_at(offer, row)}
+                                    for offer in row.get("offers", [])]})
     return combined
 
 

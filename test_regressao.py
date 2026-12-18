@@ -92,9 +92,9 @@ def test_mesmo_turno_append_preserva_ambas():
                  "2026-12-17T16:52-03:00", execution_id="exec-1652")
     rows2, appended = im.append_record(retry, rows)
     assert not appended and len(rows2) == 4
-    # combine registra as duas execuções do turno 12.
-    turno12 = [r for r in im.combine([], rows) if r["slot"] == "12"][0]
-    assert [e["execution_id"] for e in turno12["executions"]] == ["exec-1205", "exec-1652"]
+    # A apresentação deve preservar as duas execuções do turno 12.
+    turno12 = [r for r in im.combine([], rows) if r["slot"] == "12"]
+    assert [r["execution_id"] for r in turno12] == ["exec-1205", "exec-1652"]
 
 
 def test_latam_estimativa_nao_vira_menor_preco():
@@ -108,11 +108,12 @@ def test_latam_estimativa_nao_vira_menor_preco():
     # Estimativa nova não apaga confirmada anterior da mesma fonte+modalidade.
     antes = norm(payload("2026-12-17T18:03-03:00", "18", full_offers()),
                  "2026-12-17T18:05-03:00")
-    combined = im.combine([], [antes, rec])[0]
-    latam = [q for q in combined["offers"] if q["source"] == "LATAM"]
+    combined = im.combine([], [antes, rec])
+    all_offers = [q for r in combined for q in r["offers"]]
+    latam = [q for q in all_offers if q["source"] == "LATAM"]
     assert {(q["cash"], q["confirmed"]) for q in latam} == {
         (1_700_000, True), (965_742, False)}
-    assert im.menor_preco_confirmado(combined["offers"])["source"] == "Skyscanner"
+    assert im.menor_preco_confirmado(all_offers)["source"] == "Skyscanner"
 
 
 def test_slug_rejeitado_com_mensagem():
@@ -187,14 +188,15 @@ def test_combine_parcial_pre_fusao_e_sem_redatar():
                            [("Google Voos", "cash", 1_703_400, 0, True)]),
                    "2026-12-18T00:10-03:00")
     combined = im.combine([completa], [parcial])
-    assert len(combined) == 1
-    run = combined[0]
+    assert len(combined) == 2
+    run = combined[1]
     assert run["partial"] is True
     assert run["status"]["LATAM"] == "Muse · Sem preço verificável"
     by_source = {q["source"]: q for q in run["offers"]}
     assert by_source["Google Voos"]["quoted_at"] == "2026-12-18T00:07-03:00"
     # Oferta antiga mantém o horário dela, não o da coleta nova.
-    assert by_source["LATAM"]["quoted_at"] == "2026-12-18T00:01-03:00"
+    assert "LATAM" not in by_source
+    assert next(q for q in combined[0]["offers"] if q["source"] == "LATAM")["quoted_at"] == "2026-12-18T00:01-03:00"
 
 
 def test_execution_id_do_ambiente():
@@ -228,8 +230,10 @@ def test_atualizar_painel_e_workflow():
     workflow = Path(__file__).parent / ".github" / "workflows" / "cotacao.yml"
     if workflow.exists():  # no repo o caminho é o mesmo
         text = workflow.read_text()
-        assert "git pull --rebase origin HEAD" in text
-        assert "for attempt in 1 2 3" in text
+        assert "python3 publicar_historico.py" in text
+        helper = (workflow.parents[2] / "publicar_historico.py").read_text()
+        assert "for attempt in range(1, 5)" in helper
+        assert "merge_pending(pending)" in helper
 
 
 if __name__ == "__main__":
