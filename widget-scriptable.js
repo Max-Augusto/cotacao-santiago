@@ -16,19 +16,21 @@ const GREEN = new Color("#176047");
 const ORANGE = new Color("#B45309");
 
 async function loadRuns() {
-  const byKey = {};
+  // Sem dedupe por turno: coleta parcial (ex.: só Google) não apaga as
+  // outras fontes do mesmo turno; último válido é por fonte+modalidade.
+  const runs = [];
   for (const url of URLS) {
     try {
-      const text = await new Request(url).loadString();
+      const req = new Request(url + "?t=" + Date.now());
+      req.headers = { "Cache-Control": "no-cache" };
+      const text = await req.loadString();
       for (const line of text.split("\n")) {
         if (!line.trim()) continue;
-        const run = JSON.parse(line);
-        const key = run.date + "|" + run.slot;
-        if (!byKey[key] || run.time > byKey[key].time) byKey[key] = run;
+        runs.push(JSON.parse(line));
       }
     } catch (e) {}
   }
-  return Object.values(byKey).sort((a, b) => (a.time < b.time ? -1 : 1));
+  return runs.sort((a, b) => (a.time < b.time ? -1 : 1));
 }
 
 function brl(v) {
