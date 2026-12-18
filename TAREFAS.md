@@ -134,3 +134,14 @@ Veredito: **não está 100%**. Menor preço confirmado correto (Skyscanner R$ 2.
 - [ ] Validação frouxa na Space; frescor invisível (cache sem horário de leitura); milheiro oficial sem validade; este arquivo com itens históricos superados sem marca.
 
 Ordem sugerida de correção: (1) proveniência por oferta + append; (2) regra única de estimativa; (3) validação/quarentena na ingestão; (4) variação com delta; (5) parcial pré-fusão + `fetchedAt`; (6) testes de regressão com os casos reais exigindo mesmo menor preço/horários/variações em painel, Space e widget.
+
+
+## 18/12/2026 — Correções da auditoria aplicadas
+- [x] Append por execução (`execution_id` + `quoted_at` por oferta); coleta do mesmo turno não sobrescreve mais; retry idêntico não duplica.
+- [x] Regra única de estimativa em painel e widget Scriptable (nunca menor preço/principal sem selo/ranking/gráfico/variação sem selo); Space em realinhamento.
+- [x] Validação/quarentena na ingestão: nomes de exibição exatos (slug rejeitado com mensagem clara, causa da #72), status×oferta, `cash=0` inválido, slot corrigido pela hora, outlier cash >25% entra como estimativa em quarentena.
+- [x] Variação com delta sempre visível + ressalva de taxas.
+- [x] Parcial pré-fusão indicada; `fetchedAt` emitido pelo gerador e exibido no painel/widget.
+- [x] Testes de regressão `test_regressao.py` (9/9) + simulações painel (27) e widget (19) com casos reais.
+- [ ] Workflow: push com rebase+retry preparado, mas o conector não tem permissão para alterar `.github/workflows/cotacao.yml` — aplicar via navegador logado.
+- [ ] Publicar painel com `render_only=true` e conferir; recuperar coletas perdidas 12:05/18:03 de 17/12 (janela de reimportação exige ajuste).
