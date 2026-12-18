@@ -97,13 +97,8 @@ jobs:
       - name: Registrar dashboard e histórico
         if: ${{ github.event_name == 'schedule' || inputs.fonte == 'todas' || inputs.fonte == '' || inputs.muse_json }}
         run: |
-          git add index.html
-          if [ -f painel-historico.jsonl ]; then git add painel-historico.jsonl; fi
-          if [ -f muse-historico.jsonl ]; then git add muse-historico.jsonl; fi
-          if ! git diff --cached --quiet; then
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Atualiza dashboard de cotações'
-            git push origin HEAD
-          fi
+          set -euo pipefail
+          python3 publicar_historico.py
       - name: Disponibilizar cópia do dashboard
         if: ${{ github.event_name == 'schedule' || inputs.fonte == 'todas' || inputs.fonte == '' || inputs.muse_json }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
