@@ -143,13 +143,18 @@ Ordem sugerida de correção: (1) proveniência por oferta + append; (2) regra �
 - [x] Variação com delta sempre visível + ressalva de taxas.
 - [x] Parcial pré-fusão indicada; `fetchedAt` emitido pelo gerador e exibido no painel/widget.
 - [x] Testes de regressão `test_regressao.py` (9/9) + simulações painel (27) e widget (19) com casos reais.
-- [x] Workflow: implementado retry de push sobre o HEAD remoto atualizado, preservando as novas observações e regenerando o HTML. [Validação pendente nesta etapa.]
+- [x] Workflow: implementado retry de push sobre o HEAD remoto atualizado, preservando as novas observações e regenerando o HTML. Validado no teste de colisão local e no Actions #76 e #77.
 - [x] Painel publicado com `render_only=true` (execução #75, 18/12/2026 08:14) e conferido no ar: selo de parcial, Último válido por fonte, horário de leitura.
 - [x] Space realinhada com as regras da auditoria + botão "Widget iPhone" (18/12/2026).
 - [x] Recuperar coletas perdidas 12:05/18:03 de 17/12: dados recuperados dos commits públicos, com 9 e 8 ofertas, respectivamente, sem alterar a janela do importador. Proveniência e hora originais preservadas.
 - [ ] Conferir widget grande/gigante no aparelho com os selos novos.
-- [ ] Botão "Widget iPhone" corrigido em 18/12/2026: `WIDGET_CODE` estava duplicado/corrompido e quebrava o script da página (toque sem efeito no celular); execução #74.
+- [x] Botão "Widget iPhone" corrigido em 18/12/2026: `WIDGET_CODE` estava duplicado/corrompido e quebrava o script da página (toque sem efeito no celular); execução #74.
 
 
 ## 18/12/2026 — Continuidade no Codex
 - [x] Recuperação de registros históricos: [12:05](https://github.com/Max-Augusto/cotacao-santiago/commit/a6c9b30d6bd22822f9618bc6de8a802c3b606405) e [18:03](https://github.com/Max-Augusto/cotacao-santiago/commit/a4cca7806c7af98a02ec6c97406502c02b1d0d30), mantendo preços, status, links e estimativas publicados na época. As ofertas recebem `quoted_at` original e identificador de reconstituição por commit.
+
+- [x] **Workflow e recuperação publicados:** [PR #7](https://github.com/Max-Augusto/cotacao-santiago/pull/7), [execução #76](https://github.com/Max-Augusto/cotacao-santiago/actions/runs/50285812848). Teste local com dois clones: a versão remota avançou durante a coleta, o publicador preservou ambos os registros e a edição concorrente, regenerou o painel e fez push normal.
+- [x] **Histórico por execução no Pages:** [PR #8](https://github.com/Max-Augusto/cotacao-santiago/pull/8), [execução #77](https://github.com/Max-Augusto/cotacao-santiago/actions/runs/50286298603) com os jobs `cotar` e `publicar` concluídos. A fusão por date+slot na renderização foi removida; conferidos 16 registros independentes no JSON público, 9 ofertas às 12:05 e 8 às 18:03 de 17/12 e pontos restaurados no gráfico. Testes de regressão 9/9, renderização e sintaxe JS aprovados.
+- [x] **Botão Widget iPhone no Pages:** clique exibe a confirmação de cópia quando o navegador retorna sucesso. Adicionado fallback com código selecionável quando a cópia falha; teste local simulando bloqueio da área de transferência aprovado. O teste do navegador confirma a notificação, mas não a instalação no iPhone.
+- [x] **Scriptable grande/gigante (simulação):** executado o script real com dados recuperados e mocks das APIs iOS; grande gerou 25 textos, gigante 35, ambos com `Último válido`, estimativa e horário de leitura. O gigante inclui a seção de todas as fontes. A conferência física dos tamanhos no iPhone permanece pendente de Max.
