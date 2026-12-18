@@ -1,7 +1,7 @@
 """Consultar tarifas públicas e renderizar o painel privado de Santiago."""
 import argparse
 import asyncio
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 import json
 import os
@@ -544,6 +544,11 @@ async def diagnostic(source):
     print("[diagnostico] historico_e_publicacao=nao_alterados", flush=True)
 
 
+def menor_preco_confirmado(offers):
+    """Menor preço cash só entre confirmadas; estimativa nunca vira menor preço."""
+    return importar_muse.menor_preco_confirmado(offers)
+
+
 def read_history():
     return [json.loads(l) for l in HISTORY.read_text().splitlines()] if HISTORY.exists() else []
 
@@ -551,7 +556,7 @@ def read_history():
 def render(runs):
     runs = importar_muse.combine(runs, importar_muse.read())
     template = Path("dashboard.html").read_text(encoding="utf-8")
-    data = json.dumps({"runs": runs}, ensure_ascii=False).replace("<", "\\u003c")
+    data = json.dumps({"runs": runs, "fetchedAt": datetime.now(timezone.utc).isoformat()}, ensure_ascii=False).replace("<", "\\u003c")
     Path("index.html").write_text(template.replace('{"runs":[]}', data, 1), encoding="utf-8")
 
 
@@ -581,12 +586,19 @@ async def main(render_only=False, source="todas", diagnostic_mode=False):
         slot = f"{hour:02d}"
         if now.hour < hour:
             today = (now.date() - timedelta(days=1)).isoformat()
-        runs = [r for r in runs
-                if not (r["date"] == today and r.get("slot", "06") == slot)]
-        runs.append(dict(date=today, slot=slot,
-                         time=now.isoformat(timespec="minutes"),
-                         status=status, offers=offers))
-        runs.sort(key=lambda r: (r["date"], r.get("slot", "06")))
+        # Append por execução: coleta do mesmo date+slot não apaga a anterior
+        # (auditoria 17/12). Cada oferta ganha quoted_at e o registro,
+        # execution_id. Retry idêntico (mesmo time + mesmas ofertas) não duplica.
+        quoted_at = now.isoformat(timespec="minutes")
+        offers = [{**offer, "quoted_at": offer.get("quoted_at") or quoted_at}
+                  for offer in offers]
+        record = dict(date=today, slot=slot, time=quoted_at,
+                      execution_id=(os.environ.get("GITHUB_RUN_ID")
+                                    or f"manual-{now:%Y%m%d%H%M}"),
+                      status=status, offers=offers)
+        if not importar_muse.is_exact_duplicate(record, runs):
+            runs.append(record)
+        runs.sort(key=lambda r: (r.get("time", ""), str(r.get("execution_id", ""))))
         temp = HISTORY.with_suffix(".tmp")
         temp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in runs), encoding="utf-8")
         temp.replace(HISTORY)
