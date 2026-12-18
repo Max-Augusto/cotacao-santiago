@@ -1,15 +1,6 @@
 name: Cotação diária de Santiago
 run-name: ${{ inputs.painel_request && format('Cotação pelo painel · {0}', inputs.painel_request) || 'Cotação diária de Santiago' }}
 on:
-  schedule:
-    - cron: '0 0 * * *'
-      timezone: America/Sao_Paulo
-    - cron: '0 6 * * *'
-      timezone: America/Sao_Paulo
-    - cron: '0 12 * * *'
-      timezone: America/Sao_Paulo
-    - cron: '0 18 * * *'
-      timezone: America/Sao_Paulo
   workflow_dispatch:
     inputs:
       painel_request:
@@ -26,7 +17,7 @@ on:
         required: false
         type: string
       fonte:
-        description: 'todas = coleta completa e publicação; uma fonte = só diagnóstico nos logs, sem alterar histórico nem publicar'
+        description: 'Com muse_json: importar e publicar. Com render_only: republicar. Sem ambos: diagnóstico manual (todas ou uma fonte), sem publicar.'
         required: true
         default: todas
         type: choice
@@ -50,7 +41,7 @@ concurrency:
 
 jobs:
   cotar:
-    if: ${{ !inputs.muse_json || github.ref == 'refs/heads/main' }}
+    if: ${{ (!inputs.muse_json && !inputs.render_only) || github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -72,15 +63,11 @@ jobs:
           set -o pipefail
           python3 -c 'import json, os; print(json.load(open(os.environ["GITHUB_EVENT_PATH"]))["inputs"]["muse_json"])' | python3 importar_muse.py
           python3 atualizar_painel.py --render-only
-      - name: Consultar fontes e gerar dashboard
+      - name: Diagnosticar fontes manualmente
         if: ${{ !inputs.muse_json && !inputs.render_only }}
         run: |
           set -o pipefail
-          if [ "$FONTE" = "todas" ]; then
-            python3 atualizar_painel.py 2>&1 | tee /tmp/coletor.log
-          else
-            python3 atualizar_painel.py --source "$FONTE" --diagnostic 2>&1 | tee /tmp/coletor.log
-          fi
+          python3 atualizar_painel.py --source "$FONTE" --diagnostic 2>&1 | tee /tmp/coletor.log
           {
             echo '## Diagnóstico por fonte'
             echo '```'
@@ -89,36 +76,35 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
         env:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
-          COTACAO_AGENDADA: ${{ github.event.schedule }}
           FONTE: ${{ inputs.fonte || 'todas' }}
       - name: Renderizar o histórico existente
         if: ${{ inputs.render_only && !inputs.muse_json }}
         run: python3 atualizar_painel.py --render-only
       - name: Registrar dashboard e histórico
-        if: ${{ github.event_name == 'schedule' || inputs.fonte == 'todas' || inputs.fonte == '' || inputs.muse_json }}
+        if: ${{ github.ref == 'refs/heads/main' && (inputs.muse_json || inputs.render_only) }}
         run: |
           set -euo pipefail
           python3 publicar_historico.py
       - name: Disponibilizar cópia do dashboard
-        if: ${{ github.event_name == 'schedule' || inputs.fonte == 'todas' || inputs.fonte == '' || inputs.muse_json }}
+        if: ${{ github.ref == 'refs/heads/main' && (inputs.muse_json || inputs.render_only) }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dashboard-santiago
           path: index.html
           retention-days: 14
       - name: Preparar arquivos públicos
-        if: ${{ github.event_name == 'schedule' || inputs.fonte == 'todas' || inputs.fonte == '' || inputs.muse_json }}
+        if: ${{ github.ref == 'refs/heads/main' && (inputs.muse_json || inputs.render_only) }}
         run: |
           mkdir -p _site
           cp index.html _site/index.html
       - name: Empacotar para GitHub Pages
-        if: ${{ github.event_name == 'schedule' || inputs.fonte == 'todas' || inputs.fonte == '' || inputs.muse_json }}
+        if: ${{ github.ref == 'refs/heads/main' && (inputs.muse_json || inputs.render_only) }}
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 
   publicar:
-    if: ${{ github.event_name == 'schedule' || inputs.fonte == 'todas' || inputs.fonte == '' || inputs.muse_json }}
+    if: ${{ github.ref == 'refs/heads/main' && (inputs.muse_json || inputs.render_only) }}
     needs: cotar
     runs-on: ubuntu-24.04
     permissions:
