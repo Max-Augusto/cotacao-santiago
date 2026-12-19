@@ -187,3 +187,5 @@ Ordem sugerida de correção: (1) proveniência por oferta + append; (2) regra �
 ## 18/12/2026 — Validação pós-auditoria (execuções #79 e #81)
 - [x] Coleta de validação manual às 09:57 (execução #79, sucesso, jobs cotar+publicar): oito fontes cotadas em paralelo, menor Google Voos R$ 14.375,00 p/6; Skyscanner R$ 14.769,00; KAYAK R$ 14.905,00; Expedia R$ 17.337,96; MaxMilhas R$ 19.521,08; Vai de Promo R$ 21.109,94; Smiles 996.000 + R$ 1.665,78 / misto 498.000 + R$ 10.605,78; LATAM estimativa 585.684 + R$ 1.810,14 / misto 292.842 + R$ 13.230,96. Registro conferido no histórico e no Pages.
 - [x] Coleta seguinte às 10:22 (execução #81, sucesso): oito fontes, menor Google Voos R$ 14.375,00 p/6 sem variação; MaxMilhas R$ 15.817,76; Expedia R$ 16.889,76; Vai de Promo R$ 19.689,76; demais iguais. Append por execução confirmado: registros 06:29, 09:57 e 10:22 coexistem no histórico sem sobrescrever.
+
+- [x] 19/12/2026: cartões de milhas com preço por pessoa em destaque (igual dinheiro), total p/6 abaixo — painel, Space e widget Scriptable (widget já exibia milhas/pessoa em destaque).
