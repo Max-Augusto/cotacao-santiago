@@ -232,10 +232,10 @@ function quoteTime(q){
 function milesBlock(q,title,mixed){
  if(!q)return '';
  return '<div class="miles-block"><div class="miles-tag">'+title+'</div>'
- +'<div class="price-main">'+number(q.miles)+' milhas <span>p/ 6</span>'+estimateTag(q)+'</div>'
- +'<div class="price-total">'+number(q.miles/6)+' milhas por pessoa</div>'
+ +'<div class="price-main">'+number(q.miles/6)+' milhas <span>por pessoa</span>'+estimateTag(q)+'</div>'
+ +'<div class="price-total">'+number(q.miles)+' milhas p/ 6</div>'
  +'<small class="price-line">ida e volta'+(q.cash?' · + '+money(q.cash/6)+' em reais por pessoa':'')+' · '+taxLabel(q)+(q.confirmed?'':' · estimativa')+'</small>'
- +(mixed?'<div class="mixed-line">Milhas + dinheiro: '+number(mixed.miles)+' milhas + '+money(mixed.cash||0)+' p/ 6'+(mixed.confirmed?'':' (estimativa)')+'</div>':'')
+ +(mixed?'<div class="mixed-line">Milhas + dinheiro: '+number(mixed.miles/6)+' milhas + '+money((mixed.cash||0)/6)+' por pessoa ('+number(mixed.miles)+' milhas + '+money(mixed.cash||0)+' p/ 6)'+(mixed.confirmed?'':' (estimativa)')+'</div>':'')
  +quoteChange(q)+'</div>';
 }
 function cashValue(q){
